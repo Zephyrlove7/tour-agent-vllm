@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智享旅游 - 管理后台</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background-color: #f5f7fa;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <!-- 顶部一级导航栏 -->
+    <header class="bg-white shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center">
+                <i class="fa-solid fa-mountain-sun text-blue-600 text-2xl mr-2"></i>
+                <span class="text-xl font-bold text-blue-600">智享旅游 - 管理后台</span>
+            </div>
+            <button id="logoutBtn" class="px-4 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50 transition-colors">
+                <i class="fa-solid fa-right-from-bracket mr-1"></i>退出登录
+            </button>
+        </div>
+        <nav class="max-w-7xl mx-auto px-4 border-b">
+            <div class="flex space-x-8">
+                <button class="py-3 text-gray-600 hover:text-blue-600 transition-colors" onclick="switchTab('spot-tab')">景点管理</button>
+                <button class="py-3 text-gray-600 hover:text-blue-600 transition-colors" onclick="switchTab('agent-tab')">智能体管理</button>
+                <button class="py-3 text-gray-600 hover:text-blue-600 transition-colors" onclick="switchTab('knowledge-tab')">知识库管理</button>
+                <button class="py-3 text-gray-600 hover:text-blue-600 transition-colors" onclick="switchTab('member-tab')">会员管理</button>
+            </div>
+        </nav>
+    </header>
+
+    <!-- 主内容区 -->
+    <main class="max-w-7xl mx-auto px-4 py-6">
+        <!-- 1. 景点管理（一级标签，补全内容） -->
+        <div id="spot-tab" class="tab-content">
+            <section class="bg-white rounded-xl shadow-sm p-6 mb-6">
+                <h2 class="text-xl font-bold mb-4">新增景点</h2>
+                <div class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">景点名称</label>
+                            <input type="text" id="spotName" class="w-full px-4 py-2 border border-gray-300 rounded-lg" placeholder="如：玉龙雪山">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">所在城市</label>
+                            <input type="text" id="spotCity" class="w-full px-4 py-2 border border-gray-300 rounded-lg" placeholder="如：云南丽江">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">景点描述</label>
+                        <textarea id="spotDesc" class="w-full px-4 py-2 border border-gray-300 rounded-lg h-24" placeholder="如：玉龙雪山海拔5596米，北半球最近赤道终年积雪的山脉..."></textarea>
+                    </div>
+                    <button id="addSpotBtn" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                        添加景点
+                    </button>
+                </div>
+            </section>
+            <section class="bg-white rounded-xl shadow-sm p-6">
+                <h2 class="text-xl font-bold mb-4">景点列表</h2>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left">
+                        <thead>
+                            <tr class="border-b">
+                                <th class="py-3 px-4 font-medium">ID</th>
+                                <th class="py-3 px-4 font-medium">景点名称</th>
+                                <th class="py-3 px-4 font-medium">所在城市</th>
+                                <th class="py-3 px-4 font-medium">描述</th>
+                                <th class="py-3 px-4 font-medium">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="spotList">
+                            <!-- 动态渲染 -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <!-- 2. 智能体管理（核心改造：新增地区字段+添加功能+接口对接） -->
+        <div id="agent-tab" class="tab-content active">
+            <!-- 新增：添加智能体表单 -->
+            <section class="bg-white rounded-xl shadow-sm p-6 mb-6">
+                <h2 class="text-xl font-bold mb-4">新增地区智能体</h2>
+                <div class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">对应地区 <span class="text-red-500">*</span></label>
+                            <input type="text" id="agentRegion" class="w-full px-4 py-2 border border-gray-300 rounded-lg" placeholder="如：杭州、云南丽江、北京">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">智能体名称 <span class="text-red-500">*</span></label>
+                            <input type="text" id="agentName" class="w-full px-4 py-2 border border-gray-300 rounded-lg" placeholder="如：杭州旅游智能体">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">提示词(Prompt) <span class="text-red-500">*</span></label>
+                        <textarea id="agentPrompt" class="w-full px-4 py-2 border border-gray-300 rounded-lg h-32" placeholder="如：你是杭州旅游专家，根据用户输入的杭州景点，生成详细攻略，包含路线、美食、注意事项"></textarea>
+                    </div>
+                    <button id="addAgentBtn" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                        提交添加
+                    </button>
+                </div>
+            </section>
+
+            <!-- 智能体检索（优化：支持地区/名称查询） -->
+            <section class="bg-white rounded-xl shadow-sm p-6 mb-6">
+                <h2 class="text-xl font-bold mb-4">智能体检索</h2>
+                <div class="flex gap-4 items-center">
+                    <input type="text" id="agentSearch" class="flex-1 px-4 py-2 border border-gray-300 rounded-lg" placeholder="输入地区/智能体名称检索...">
+                    <button id="searchAgentBtn" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                        检索智能体
+                    </button>
+                </div>
+            </section>
+
+            <!-- 智能体列表（新增地区列） -->
+            <section class="bg-white rounded-xl shadow-sm p-6">
+                <h2 class="text-xl font-bold mb-4">地区智能体列表</h2>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left">
+                        <thead>
+                            <tr class="border-b">
+                                <th class="py-3 px-4 font-medium">ID</th>
+                                <th class="py-3 px-4 font-medium">对应地区</th>
+                                <th class="py-3 px-4 font-medium">智能体名称</th>
+                                <th class="py-3 px-4 font-medium">提示词(Prompt)</th>
+                                <th class="py-3 px-4 font-medium">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="agentList">
+                            <!-- 动态渲染 -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <!-- 3. 知识库管理（一级标签） -->
+        <div id="knowledge-tab" class="tab-content">
+            <section class="bg-white rounded-xl shadow-sm p-6 mb-6">
+                <h2 class="text-xl font-bold mb-4">新增知识库数据</h2>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">关联景点/城市</label>
+                        <input type="text" id="knowledgeSpot" class="w-full px-4 py-2 border border-gray-300 rounded-lg" placeholder="如：玉龙雪山">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">知识库内容</label>
+                        <textarea id="knowledgeContent" class="w-full px-4 py-2 border border-gray-300 rounded-lg h-24" placeholder="如：玉龙雪山海拔5596米，需注意高反..."></textarea>
+                    </div>
+                    <button id="addKnowledgeBtn" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                        添加知识库
+                    </button>
+                </div>
+            </section>
+            <section class="bg-white rounded-xl shadow-sm p-6">
+                <h2 class="text-xl font-bold mb-4">知识库列表</h2>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left">
+                        <thead>
+                            <tr class="border-b">
+                                <th class="py-3 px-4 font-medium">ID</th>
+                                <th class="py-3 px-4 font-medium">关联景点/城市</th>
+                                <th class="py-3 px-4 font-medium">内容</th>
+                                <th class="py-3 px-4 font-medium">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="knowledgeList">
+                            <!-- 动态渲染 -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <!-- 4. 会员管理（一级标签） -->
+        <div id="member-tab" class="tab-content">
+            <section class="bg-white rounded-xl shadow-sm p-6">
+                <h2 class="text-xl font-bold mb-4">会员列表</h2>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left">
+                        <thead>
+                            <tr class="border-b">
+                                <th class="py-3 px-4 font-medium">ID</th>
+                                <th class="py-3 px-4 font-medium">用户名</th>
+                                <th class="py-3 px-4 font-medium">角色</th>
+                                <th class="py-3 px-4 font-medium">状态</th>
+                                <th class="py-3 px-4 font-medium">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="userList">
+                            <!-- 动态渲染 -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        // ========== 核心修复1：内置Common对象（不再依赖外部common.js） ==========
+        const Common = {
+            KEYS: {
+                LOGIN_USER: 'travel_login_user',      // 会员登录态
+                ADMIN_LOGIN: 'travel_admin_login',    // 管理员登录态
+                USERS: 'travel_users',
+                SPOTS: 'travel_spots',
+                KNOWLEDGE: 'travel_knowledge',
+                AGENTS: 'travel_agents'               // 智能体（新增地区字段）
+            },
+            // 检查管理员登录态
+            checkAdminLogin: function() {
+                const adminUser = localStorage.getItem(this.KEYS.ADMIN_LOGIN);
+                return adminUser ? JSON.parse(adminUser) : null;
+            },
+            // 退出登录（只清除管理员登录态）
+            adminLogout: function() {
+                localStorage.removeItem(this.KEYS.ADMIN_LOGIN);
+            },
+            // 获取所有用户数据
+            getAllUsers: function() {
+                const usersStr = localStorage.getItem(this.KEYS.USERS);
+                return usersStr ? JSON.parse(usersStr) : [];
+            },
+            // ========== 接口基础配置（智能体+知识库共用） ==========
+            // 1. 后端接口基础路径（改成你的后端地址即可）
+            API_BASE: 'http://localhost:8080/api',
+            // 2. 请求头（携带登录凭证，实际项目替换为你的token逻辑）
+            getHeaders: function() {
+                return {
+                    'Content-Type': 'application/json',
+                    // 若后端需要token，从登录态中获取：
+                    // 'Authorization': `Bearer ${JSON.parse(localStorage.getItem(this.KEYS.ADMIN_LOGIN)).token}`
+                };
+            },
+
+            // ========== 智能体接口对接 ==========
+            // 1. 新增智能体（调用后端接口，失败用模拟数据）
+            addAgent: async function(agentData) {
+                try {
+                    const res = await fetch(`${this.API_BASE}/agents`, {
+                        method: 'POST',
+                        headers: this.getHeaders(),
+                        body: JSON.stringify(agentData)
+                    });
+                    const data = await res.json();
+                    if (res.ok) return data;
+                    throw new Error(data.message || '添加智能体失败');
+                } catch (err) {
+                    alert('接口未就绪，已保存到本地：' + err.message);
+                    return this.addMockAgent(agentData);
+                }
+            },
+            // 2. 查询智能体（支持地区/名称，调用后端接口，失败用模拟数据）
+            getAgents: async function(keyword = '') {
+                try {
+                    const res = await fetch(`${this.API_BASE}/agents?keyword=${encodeURIComponent(keyword)}`, {
+                        method: 'GET',
+                        headers: this.getHeaders()
+                    });
+                    const data = await res.json();
+                    if (res.ok) return data;
+                    throw new Error(data.message || '获取智能体列表失败');
+                } catch (err) {
+                    alert('接口未就绪，使用本地数据：' + err.message);
+                    // 降级使用localStorage模拟数据
+                    return this.getMockAgents(keyword);
+                }
+            },
+            // 3. 编辑智能体（调用后端接口，失败用模拟数据）
+            editAgent: async function(id, agentData) {
+                try {
+                    const res = await fetch(`${this.API_BASE}/agents/${id}`, {
+                        method: 'PUT',
+                        headers: this.getHeaders(),
+                        body: JSON.stringify(agentData)
+                    });
+                    const data = await res.json();
+                    if (res.ok) return data;
+                    throw new Error(data.message || '编辑智能体失败');
+                } catch (err) {
+                    alert('接口未就绪，已修改本地数据：' + err.message);
+                    return this.editMockAgent(id, agentData);
+                }
+            },
+            // 4. 删除智能体（调用后端接口，失败用模拟数据）
+            deleteAgent: async function(id) {
+                try {
+                    const res = await fetch(`${this.API_BASE}/agents/${id}`, {
+                        method: 'DELETE',
+                        headers: this.getHeaders()
+                    });
+                    if (res.ok) return true;
+                    const data = await res.json();
+                    throw new Error(data.message || '删除智能体失败');
+                } catch (err) {
+                    alert('接口未就绪，已删除本地数据：' + err.message);
+                    return this.deleteMockAgent(id);
+                }
+            },
+
+            // ========== 知识库接口对接（核心新增） ==========
+            // 1. 查询知识库（支持关联景点检索，调用后端接口，失败用模拟数据）
+            getKnowledge: async function(spot = '') {
+                try {
+                    const url = spot 
+                        ? `${this.API_BASE}/knowledge?spot=${encodeURIComponent(spot)}` 
+                        : `${this.API_BASE}/knowledge`;
+                    const res = await fetch(url, {
+                        method: 'GET',
+                        headers: this.getHeaders()
+                    });
+                    const data = await res.json();
+                    if (res.ok) return data;
+                    throw new Error(data.message || '获取知识库失败');
+                } catch (err) {
+                    alert('接口未就绪，使用本地数据：' + err.message);
+                    // 降级用本地localStorage兜底
+                    this.initMockKnowledge();
+                    let list = JSON.parse(localStorage.getItem(this.KEYS.KNOWLEDGE) || '[]');
+                    if (spot) {
+                        list = list.filter(item => item.spot.includes(spot));
+                    }
+                    return list;
+                }
+            },
+            // 2. 新增知识库（调用后端接口，失败用模拟数据）
+            addKnowledge: async function(knowledgeData) {
+                try {
+                    const res = await fetch(`${this.API_BASE}/knowledge`, {
+                        method: 'POST',
+                        headers: this.getHeaders(),
+                        body: JSON.stringify(knowledgeData)
+                    });
+                    const data = await res.json();
+                    if (res.ok) return data;
+                    throw new Error(data.message || '添加知识库失败');
+                } catch (err) {
+                    alert('接口未就绪，已保存到本地：' + err.message);
+                    // 降级用本地localStorage兜底
+                    this.initMockKnowledge();
+                    let list = JSON.parse(localStorage.getItem(this.KEYS.KNOWLEDGE) || '[]');
+                    const newId = list.length ? Math.max(...list.map(x => x.id)) + 1 : 1;
+                    const newItem = { id: newId, ...knowledgeData };
+                    list.push(newItem);
+                    localStorage.setItem(this.KEYS.KNOWLEDGE, JSON.stringify(list));
+                    return newItem;
+                }
+            },
+            // 3. 编辑知识库（调用后端接口，失败用模拟数据）
+            editKnowledge: async function(id, knowledgeData) {
+                try {
+                    const res = await fetch(`${this.API_BASE}/knowledge/${id}`, {
+                        method: 'PUT',
+                        headers: this.getHeaders(),
+                        body: JSON.stringify(knowledgeData)
+                    });
+                    const data = await res.json();
+                    if (res.ok) return data;
+                    throw new Error(data.message || '编辑知识库失败');
+                } catch (err) {
+                    alert('接口未就绪，已修改本地数据：' + err.message);
+                    // 降级用本地localStorage兜底
+                    this.initMockKnowledge();
+                    let list = JSON.parse(localStorage.getItem(this.KEYS.KNOWLEDGE) || '[]');
+                    const index = list.findIndex(item => item.id === id);
+                    if (index === -1) return null;
+                    list[index] = { ...list[index], ...knowledgeData };
+                    localStorage.setItem(this.KEYS.KNOWLEDGE, JSON.stringify(list));
+                    return list[index];
+                }
+            },
+            // 4. 删除知识库（调用后端接口，失败用模拟数据）
+            deleteKnowledge: async function(id) {
+                try {
+                    const res = await fetch(`${this.API_BASE}/knowledge/${id}`, {
+                        method: 'DELETE',
+                        headers: this.getHeaders()
+                    });
+                    if (res.ok) return true;
+                    const data = await res.json();
+                    throw new Error(data.message || '删除知识库失败');
+                } catch (err) {
+                    alert('接口未就绪，已删除本地数据：' + err.message);
+                    // 降级用本地localStorage兜底
+                    this.initMockKnowledge();
+                    let list = JSON.parse(localStorage.getItem(this.KEYS.KNOWLEDGE) || '[]');
+                    list = list.filter(item => item.id !== id);
+                    localStorage.setItem(this.KEYS.KNOWLEDGE, JSON.stringify(list));
+                    return true;
+                }
+            },
+            
+            // ========== 降级模拟数据（接口未就绪时使用） ==========
+            // 智能体模拟数据
+            initMockAgents: function() {
+                if (!localStorage.getItem(this.KEYS.AGENTS)) {
+                    const defaultAgents = [
+                        { id: 1, region: '杭州', name: '杭州智能体', prompt: '根据用户输入的景点名，生成详细的杭州旅游攻略，包括路线、美食、注意事项' }
+                    ];
+                    localStorage.setItem(this.KEYS.AGENTS, JSON.stringify(defaultAgents));
+                }
+            },
+            getMockAgents: function(keyword = '') {
+                this.initMockAgents();
+                let agents = JSON.parse(localStorage.getItem(this.KEYS.AGENTS) || '[]');
+                // 支持地区/名称模糊查询
+                if (keyword) {
+                    const kw = keyword.toLowerCase();
+                    agents = agents.filter(a => 
+                        a.region.toLowerCase().includes(kw) || a.name.toLowerCase().includes(kw)
+                    );
+                }
+                return agents;
+            },
+            addMockAgent: function(agentData) {
+                this.initMockAgents();
+                let agents = JSON.parse(localStorage.getItem(this.KEYS.AGENTS) || '[]');
+                const newId = agents.length ? Math.max(...agents.map(x => x.id)) + 1 : 1;
+                const newAgent = { id: newId, ...agentData };
+                agents.push(newAgent);
+                localStorage.setItem(this.KEYS.AGENTS, JSON.stringify(agents));
+                return newAgent;
+            },
+            editMockAgent: function(id, agentData) {
+                this.initMockAgents();
+                let agents = JSON.parse(localStorage.getItem(this.KEYS.AGENTS) || '[]');
+                const index = agents.findIndex(a => a.id === id);
+                if (index === -1) return null;
+                agents[index] = { ...agents[index], ...agentData };
+                localStorage.setItem(this.KEYS.AGENTS, JSON.stringify(agents));
+                return agents[index];
+            },
+            deleteMockAgent: function(id) {
+                this.initMockAgents();
+                let agents = JSON.parse(localStorage.getItem(this.KEYS.AGENTS) || '[]');
+                agents = agents.filter(a => a.id !== id);
+                localStorage.setItem(this.KEYS.AGENTS, JSON.stringify(agents));
+                return true;
+            },
+            // 知识库模拟数据
+            initMockKnowledge: function() {
+                if (!localStorage.getItem(this.KEYS.KNOWLEDGE)) {
+                    const defaultKnowledge = [
+                        { id: 1, spot: '玉龙雪山', content: '玉龙雪山海拔5596米，北半球最近赤道终年积雪的山脉，需注意高反和保暖' },
+                        { id: 2, spot: '故宫', content: '故宫是明清两代皇家宫殿，世界上现存规模最大、保存最为完整的木质结构古建筑之一' },
+                        { id: 3, spot: '西湖', content: '西湖是中国十大名胜之一，三面环山，一面濒城，最佳游玩时间是3-5月和9-11月' }
+                    ];
+                    localStorage.setItem(this.KEYS.KNOWLEDGE, JSON.stringify(defaultKnowledge));
+                }
+            }
+        };
+        
+        // ========== 核心修复2：修正管理员权限验证逻辑 ==========
+        const loginUser = Common.checkAdminLogin();
+        if (!loginUser || loginUser.role !== 'admin') {
+            alert('请先登录管理员账号！');
+            window.location.href = 'index.html';
+        }
+
+        // ========== 核心修复3：修正退出登录逻辑 ==========
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            Common.adminLogout();
+            alert('退出登录成功！');
+            window.location.href = 'index.html';
+        });
+
+        // ========== 一级标签切换 ==========
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('nav button').forEach(btn => {
+                btn.classList.remove('text-blue-600', 'border-b-2', 'border-blue-600');
+                btn.classList.add('text-gray-600');
+            });
+            document.getElementById(tabId).classList.add('active');
+            const currentBtn = document.querySelector(`nav button[onclick="switchTab('${tabId}')"]`);
+            currentBtn.classList.add('text-blue-600', 'border-b-2', 'border-blue-600');
+            currentBtn.classList.remove('text-gray-600');
+
+            switch (tabId) {
+                case 'spot-tab': initSpotList(); break;
+                case 'agent-tab': initAgentList(); break; // 智能体列表初始化
+                case 'knowledge-tab': initKnowledgeList(); break;
+                case 'member-tab': initMemberList(); break;
+            }
+        }
+
+        // ========== 1. 景点管理（原有功能，保持不变） ==========
+        const SPOT_KEY = 'travel_spots';
+        function initSpotData() { if (!localStorage.getItem(SPOT_KEY)) localStorage.setItem(SPOT_KEY, JSON.stringify([{ id: 1, name: '玉龙雪山', city: '云南丽江', desc: '玉龙雪山海拔5596米，北半球最近赤道终年积雪的山脉，需注意高反和保暖' }, { id: 2, name: '故宫', city: '北京', desc: '故宫是明清两代皇家宫殿，世界上现存规模最大、保存最为完整的木质结构古建筑之一' }, { id: 3, name: '西湖', city: '杭州', desc: '西湖是中国十大名胜之一，三面环山，一面濒城，四季景色各异' }])); }
+        function getAllSpots() { return JSON.parse(localStorage.getItem(SPOT_KEY) || '[]'); }
+        function initSpotList() {
+            initSpotData();
+            const spots = getAllSpots();
+            const el = document.getElementById('spotList');
+            el.innerHTML = '';
+            spots.forEach(spot => {
+                el.innerHTML += `<tr class="border-b"><td class="py-3 px-4">${spot.id}</td><td class="py-3 px-4">${spot.name}</td><td class="py-3 px-4">${spot.city}</td><td class="py-3 px-4 text-gray-600 text-sm line-clamp-2">${spot.desc}</td><td class="py-3 px-4"><button class="text-blue-600 hover:underline mr-3 edit-spot" data-id="${spot.id}">编辑</button><button class="text-red-600 hover:underline delete-spot" data-id="${spot.id}">删除</button></td></tr>`;
+            });
+            bindSpotEvents();
+        }
+        document.getElementById('addSpotBtn').addEventListener('click', () => {
+            const name = document.getElementById('spotName').value.trim(), city = document.getElementById('spotCity').value.trim(), desc = document.getElementById('spotDesc').value.trim();
+            if (!name || !city || !desc) { alert('请填写完整的景点信息！'); return; }
+            const spots = getAllSpots();
+            spots.push({ id: spots.length ? Math.max(...spots.map(x => x.id)) + 1 : 1, name, city, desc });
+            localStorage.setItem(SPOT_KEY, JSON.stringify(spots));
+            alert('添加成功！');
+            document.getElementById('spotName').value = ''; document.getElementById('spotCity').value = ''; document.getElementById('spotDesc').value = '';
+            initSpotList();
+        });
+        function bindSpotEvents() {
+            document.querySelectorAll('.edit-spot').forEach(btn => btn.addEventListener('click', () => {
+                const id = parseInt(btn.dataset.id);
+                const spot = getAllSpots().find(s => s.id === id);
+                if (!spot) return;
+                const newName = prompt('编辑景点名称：', spot.name), newCity = prompt('编辑所在城市：', spot.city), newDesc = prompt('编辑描述：', spot.desc);
+                if (!newName || !newCity || !newDesc) return;
+                spot.name = newName; spot.city = newCity; spot.desc = newDesc;
+                localStorage.setItem(SPOT_KEY, JSON.stringify(getAllSpots()));
+                initSpotList();
+            }));
+            document.querySelectorAll('.delete-spot').forEach(btn => btn.addEventListener('click', () => {
+                const id = parseInt(btn.dataset.id);
+                if (confirm('确定删除该景点？')) {
+                    localStorage.setItem(SPOT_KEY, JSON.stringify(getAllSpots().filter(s => s.id !== id)));
+                    initSpotList();
+                }
+            }));
+        }
+
+        // ========== 2. 智能体管理（核心改造：对接接口+新增地区） ==========
+        // 初始化智能体列表
+        async function initAgentList(keyword = '') {
+            // 调用接口获取数据（失败时自动降级为模拟数据）
+            const agents = await Common.getAgents(keyword);
+            const el = document.getElementById('agentList');
+            el.innerHTML = '';
+            if (agents.length === 0) {
+                el.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-gray-500">暂无智能体数据</td></tr>`;
+                return;
+            }
+            agents.forEach(agent => {
+                el.innerHTML += `
+                <tr class="border-b">
+                    <td class="py-3 px-4">${agent.id}</td>
+                    <td class="py-3 px-4 font-medium">${agent.region}</td>
+                    <td class="py-3 px-4">${agent.name}</td>
+                    <td class="py-3 px-4 text-gray-600 text-sm line-clamp-2">${agent.prompt}</td>
+                    <td class="py-3 px-4">
+                        <button class="text-blue-600 hover:underline mr-3 edit-agent" data-id="${agent.id}">编辑</button>
+                        <button class="text-red-600 hover:underline delete-agent" data-id="${agent.id}">删除</button>
+                    </td>
+                </tr>`;
+            });
+            bindAgentEvents();
+        }
+
+        // 新增智能体按钮事件
+        document.getElementById('addAgentBtn').addEventListener('click', async () => {
+            const region = document.getElementById('agentRegion').value.trim();
+            const name = document.getElementById('agentName').value.trim();
+            const prompt = document.getElementById('agentPrompt').value.trim();
+            if (!region || !name || !prompt) {
+                alert('请填写完整的智能体信息（地区、名称、提示词为必填）！');
+                return;
+            }
+
+            // 调用添加接口
+            const newAgent = await Common.addAgent({ region, name, prompt });
+            if (!newAgent) return;
+
+            alert('添加成功！');
+            // 清空表单
+            document.getElementById('agentRegion').value = '';
+            document.getElementById('agentName').value = '';
+            document.getElementById('agentPrompt').value = '';
+            // 刷新列表
+            initAgentList();
+        });
+
+        // 检索智能体按钮事件
+        document.getElementById('searchAgentBtn').addEventListener('click', async () => {
+            const keyword = document.getElementById('agentSearch').value.trim();
+            initAgentList(keyword);
+        });
+
+        // 绑定智能体编辑/删除事件
+        function bindAgentEvents() {
+            // 编辑智能体
+            document.querySelectorAll('.edit-agent').forEach(btn => btn.addEventListener('click', async () => {
+                const id = parseInt(btn.dataset.id);
+                // 获取当前智能体数据（接口/模拟）
+                const agents = await Common.getAgents();
+                const agent = agents.find(a => a.id === id);
+                if (!agent) return;
+
+                // 弹出编辑框
+                const newRegion = prompt('编辑对应地区：', agent.region);
+                const newName = prompt('编辑智能体名称：', agent.name);
+                const newPrompt = prompt('编辑提示词(Prompt)：', agent.prompt);
+                if (!newRegion || !newName || !newPrompt) return;
+
+                // 调用编辑接口
+                const updated = await Common.editAgent(id, { region: newRegion, name: newName, prompt: newPrompt });
+                if (!updated) return;
+
+                alert('编辑成功！');
+                initAgentList();
+            }));
+
+            // 删除智能体
+            document.querySelectorAll('.delete-agent').forEach(btn => btn.addEventListener('click', async () => {
+                const id = parseInt(btn.dataset.id);
+                if (!confirm('确定删除该智能体？删除后无法恢复！')) return;
+
+                // 调用删除接口
+                const success = await Common.deleteAgent(id);
+                if (!success) return;
+
+                initAgentList();
+            }));
+        }
+
+        // ========== 3. 知识库管理（核心改造：对接后端接口） ==========
+        // 初始化知识库列表
+        async function initKnowledgeList(spot = '') {
+            // 调用接口获取知识库
+            const list = await Common.getKnowledge(spot);
+            const el = document.getElementById('knowledgeList');
+            el.innerHTML = '';
+            if (list.length === 0) {
+                el.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-gray-500">暂无知识库数据</td></tr>`;
+                return;
+            }
+            list.forEach(item => {
+                el.innerHTML += `
+                <tr class="border-b">
+                    <td class="py-3 px-4">${item.id}</td>
+                    <td class="py-3 px-4">${item.spot}</td>
+                    <td class="py-3 px-4 text-gray-600 text-sm line-clamp-2">${item.content}</td>
+                    <td class="py-3 px-4">
+                        <button class="text-blue-600 hover:underline mr-3 edit-knowledge" data-id="${item.id}">编辑</button>
+                        <button class="text-red-600 hover:underline delete-knowledge" data-id="${item.id}">删除</button>
+                    </td>
+                </tr>`;
+            });
+            bindKnowledgeEvents();
+        }
+
+        // 新增知识库按钮事件
+        document.getElementById('addKnowledgeBtn').addEventListener('click', async () => {
+            const spot = document.getElementById('knowledgeSpot').value.trim();
+            const content = document.getElementById('knowledgeContent').value.trim();
+            if (!spot || !content) {
+                alert('请填写完整的知识库信息！');
+                return;
+            }
+
+            // 调用新增接口
+            const newItem = await Common.addKnowledge({ spot, content });
+            if (!newItem) return;
+
+            alert('添加成功！');
+            // 清空表单
+            document.getElementById('knowledgeSpot').value = '';
+            document.getElementById('knowledgeContent').value = '';
+            // 刷新列表
+            initKnowledgeList();
+        });
+
+        // 绑定知识库编辑/删除事件
+        function bindKnowledgeEvents() {
+            // 编辑知识库
+            document.querySelectorAll('.edit-knowledge').forEach(btn => btn.addEventListener('click', async () => {
+                const id = parseInt(btn.dataset.id);
+                // 先获取当前数据
+                const list = await Common.getKnowledge();
+                const item = list.find(x => x.id === id);
+                if (!item) return;
+
+                // 弹出编辑框
+                const newSpot = prompt('编辑关联景点/城市：', item.spot);
+                const newContent = prompt('编辑内容：', item.content);
+                if (!newSpot || !newContent) return;
+
+                // 调用编辑接口
+                const updated = await Common.editKnowledge(id, { spot: newSpot, content: newContent });
+                if (!updated) return;
+
+                alert('编辑成功！');
+                initKnowledgeList();
+            }));
+
+            // 删除知识库
+            document.querySelectorAll('.delete-knowledge').forEach(btn => btn.addEventListener('click', async () => {
+                const id = parseInt(btn.dataset.id);
+                if (!confirm('确定删除该条知识库？删除后无法恢复！')) return;
+
+                // 调用删除接口
+                const success = await Common.deleteKnowledge(id);
+                if (!success) return;
+
+                initKnowledgeList();
+            }));
+        }
+
+        // ========== 4. 会员管理（原有功能，保持不变） ==========
+        function initMemberList() {
+            const users = Common.getAllUsers();
+            const el = document.getElementById('userList');
+            el.innerHTML = '';
+            users.forEach(user => {
+                el.innerHTML += `<tr class="border-b"><td class="py-3 px-4">${user.id}</td><td class="py-3 px-4">${user.username}</td><td class="py-3 px-4">${user.role === 'admin' ? '管理员' : '会员'}</td><td class="py-3 px-4 text-${user.status === 'normal' ? 'green' : 'red'}-600 font-medium">${user.status === 'normal' ? '正常' : '封禁'}</td><td class="py-3 px-4">${user.role !== 'admin' ? `<button class="text-blue-600 hover:underline mr-3 reset-pwd" data-id="${user.id}">重置密码</button>${user.status === 'normal' ? `<button class="text-red-600 hover:underline ban-btn" data-id="${user.id}">封禁</button>` : `<button class="text-green-600 hover:underline unban-btn" data-id="${user.id}">解封</button>`}` : ''}</td></tr>`;
+            });
+            bindMemberEvents();
+        }
+        function bindMemberEvents() {
+            document.querySelectorAll('.reset-pwd').forEach(btn => btn.addEventListener('click', () => {
+                const id = parseInt(btn.dataset.id);
+                if (confirm('确定要重置该用户密码为 123456 吗？')) {
+                    const users = Common.getAllUsers();
+                    const user = users.find(u => u.id === id);
+                    if (user) { user.password = '123456'; localStorage.setItem(Common.KEYS.USERS, JSON.stringify(users)); alert('密码已重置为 123456'); initMemberList(); }
+                }
+            }));
+            document.querySelectorAll('.ban-btn').forEach(btn => btn.addEventListener('click', () => {
+                const id = parseInt(btn.dataset.id);
+                if (confirm('确定要封禁该会员吗？封禁后将无法登录！')) {
+                    const users = Common.getAllUsers();
+                    const user = users.find(u => u.id === id);
+                    if (user) { user.status = 'banned'; localStorage.setItem(Common.KEYS.USERS, JSON.stringify(users)); initMemberList(); }
+                }
+            }));
+            document.querySelectorAll('.unban-btn').forEach(btn => btn.addEventListener('click', () => {
+                const id = parseInt(btn.dataset.id);
+                if (confirm('确定要解封该会员吗？解封后可正常登录！')) {
+                    const users = Common.getAllUsers();
+                    const user = users.find(u => u.id === id);
+                    if (user) { user.status = 'normal'; localStorage.setItem(Common.KEYS.USERS, JSON.stringify(users)); initMemberList(); }
+                }
+            }));
+        }
+
+        // 页面初始化：默认加载「智能体管理」（适配你的截图）
+        switchTab('agent-tab');
+    </script>
+</body>
+</html>

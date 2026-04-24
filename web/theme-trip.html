@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>【雪山徒步线】- 主题游行程 - 智享旅游</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #F9F0FF 0%, #F5F7FA 100%);
+            font-family: 'PingFang SC', sans-serif;
+        }
+        /* 时间轴样式 */
+        .timeline {
+            position: relative;
+            max-width: 1200px;
+            margin: 40px auto;
+            padding: 20px;
+        }
+        .timeline::after {
+            content: '';
+            position: absolute;
+            width: 4px;
+            background-color: #722ED1;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            margin-left: -2px;
+            border-radius: 2px;
+        }
+        .timeline-item {
+            padding: 10px 40px;
+            position: relative;
+            width: 50%;
+            box-sizing: border-box;
+        }
+        .timeline-item:nth-child(odd) {
+            left: 0;
+        }
+        .timeline-item:nth-child(even) {
+            left: 50%;
+        }
+        .timeline-dot {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background-color: white;
+            border: 4px solid #722ED1;
+            border-radius: 50%;
+            top: 20px;
+            z-index: 1;
+        }
+        .timeline-item:nth-child(odd) .timeline-dot {
+            right: -10px;
+        }
+        .timeline-item:nth-child(even) .timeline-dot {
+            left: -10px;
+        }
+        .timeline-card {
+            padding: 20px;
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(114, 46, 209, 0.1);
+            transition: transform 0.3s ease;
+        }
+        .timeline-card:hover {
+            transform: translateY(-5px);
+        }
+        /* 沉浸式背景 */
+        .header-bg {
+            height: 30vh;
+            background: url('https://picsum.photos/id/29/1920/1080') center/cover no-repeat;
+            position: relative;
+        }
+        .header-bg::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, rgba(114, 46, 209, 0.4), rgba(114, 46, 209, 0.8));
+        }
+        .header-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            z-index: 1;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <!-- 返回按钮 -->
+    <div class="fixed top-4 left-4 z-20">
+        <button onclick="window.close()" class="px-4 py-2 bg-white/80 backdrop-blur-sm rounded-lg shadow-md text-gray-800 hover:bg-white transition-all">
+            <i class="fa-solid fa-arrow-left mr-2"></i>返回
+        </button>
+    </div>
+
+    <!-- 沉浸式头部 -->
+    <div class="header-bg">
+        <div class="header-content">
+            <h1 class="text-4xl font-bold mb-2">雪山徒步线</h1>
+            <p class="text-lg">5日沉浸式徒步体验 · 挑战高海拔极致风光</p>
+        </div>
+    </div>
+
+    <!-- 操作按钮 -->
+    <div class="max-w-1200px mx-auto px-4 py-6 flex justify-end gap-3">
+        <button class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
+            <i class="fa-solid fa-download mr-1"></i>下载行程表
+        </button>
+        <button class="px-4 py-2 border border-purple-600 text-purple-600 rounded-lg hover:bg-purple-50 transition-colors">
+            <i class="fa-solid fa-calendar-plus mr-1"></i>加入行程
+        </button>
+    </div>
+
+    <!-- 时间轴行程 -->
+    <div class="timeline">
+        <!-- Day 1 -->
+        <div class="timeline-item">
+            <div class="timeline-dot"></div>
+            <div class="timeline-card">
+                <h3 class="text-xl font-bold text-purple-700 mb-2">Day 1：丽江集合 · 适应性休整</h3>
+                <p class="text-gray-700 mb-3">抵达丽江，入住海拔2400米的酒店，适应高原环境，避免剧烈运动</p>
+                <div class="flex gap-2 mb-3">
+                    <span class="bg-purple-50 text-purple-600 px-2 py-1 rounded-full text-xs">14:00 集合</span>
+                    <span class="bg-purple-50 text-purple-600 px-2 py-1 rounded-full text-xs">18:00 欢迎晚宴</span>
+                </div>
+                <p class="text-gray-500 text-sm"><i class="fa-solid fa-hotel mr-1"></i>住宿：丽江古城精品酒店</p>
+            </div>
+        </div>
+
+        <!-- Day 2 -->
+        <div class="timeline-item">
+            <div class="timeline-dot"></div>
+            <div class="timeline-card">
+                <h3 class="text-xl font-bold text-purple-700 mb-2">Day 2：丽江 → 玉龙雪山脚下 · 轻徒步</h3>
+                <p class="text-gray-700 mb-3">乘车前往玉龙雪山脚下，进行3小时轻徒步，海拔升至3000米，适应高原徒步节奏</p>
+                <div class="flex gap-2 mb-3">
+                    <span class="bg-purple-50 text-purple-600 px-2 py-1 rounded-full text-xs">08:00 出发</span>
+                    <span class="bg-purple-50 text-purple-600 px-2 py-1 rounded-full text-xs">15:00 返回</span>
+                </div>
+                <p class="text-gray-500 text-sm"><i class="fa-solid fa-hotel mr-1"></i>住宿：雪山脚下民宿</p>
+            </div>
+        </div>
+
+        <!-- Day 3 -->
+        <div class="timeline-item">
+            <div class="timeline-dot"></div>
+            <div class="timeline-card">
+                <h3 class="text-xl font-bold text-purple-700 mb-2">Day 3：冰川公园徒步 · 海拔4506米</h3>
+                <p class="text-gray-700 mb-3">乘坐大索道抵达冰川公园，徒步至4506米观景台，欣赏万年冰川风光</p>
+                <div class="flex gap-2 mb-3">
+                    <span class="bg-purple-50 text-purple-600 px-2 py-1 rounded-full text-xs">07:00 出发</span>
+                    <span class="bg-purple-50 text-purple-600 px-2 py-1 rounded-full text-xs">16:00 返回</span>
+                </div>
+                <p class="text-gray-500 text-sm"><i class="fa-solid fa-triangle-exclamation mr-1"></i>注意：携带氧气瓶，量力而行</p>
+            </div>
+        </div>
+
+        <!-- Day 4 -->
+        <div class="timeline-item">
+            <div class="timeline-dot"></div>
+            <div class="timeline-card">
+                <h3 class="text-xl font-bold text-purple-700 mb-2">Day 4：蓝月谷 → 云杉坪 · 休闲徒步</h3>
+                <p class="text-gray-700 mb-3">前往蓝月谷徒步，欣赏蓝绿色湖水，下午前往云杉坪，体验高山草甸风光</p>
+                <div class="flex gap-2 mb-3">
+                    <span class="bg-purple-50 text-purple-600 px-2 py-1 rounded-full text-xs">09:00 出发</span>
+                    <span class="bg-purple-50 text-purple-600 px-2 py-1 rounded-full text-xs">17:00 返回</span>
+                </div>
+                <p class="text-gray-500 text-sm"><i class="fa-solid fa-camera mr-1"></i>推荐：蓝月谷拍照最佳时间10:00-12:00</p>
+            </div>
+        </div>
+
+        <!-- Day 5 -->
+        <div class="timeline-item">
+            <div class="timeline-dot"></div>
+            <div class="timeline-card">
+                <h3 class="text-xl font-bold text-purple-700 mb-2">Day 5：丽江解散 · 自由活动</h3>
+                <p class="text-gray-700 mb-3">行程结束，可自由游览丽江古城，品尝当地美食，购买伴手礼</p>
+                <div class="flex gap-2 mb-3">
+                    <span class="bg-purple-50 text-purple-600 px-2 py-1 rounded-full text-xs">10:00 解散</span>
+                    <span class="bg-purple-50 text-purple-600 px-2 py-1 rounded-full text-xs">全天 自由活动</span>
+                </div>
+                <p class="text-gray-500 text-sm"><i class="fa-solid fa-utensils mr-1"></i>推荐：纳西烤肉、鸡豆凉粉、腊排骨火锅</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 获取URL参数
+        function getUrlParam(name) {
+            const params = new URLSearchParams(window.location.search);
+            return params.get(name);
+        }
+
+        // 动态加载不同主题行程
+        window.onload = () => {
+            const themeName = getUrlParam('theme');
+            if (themeName) {
+                document.querySelector('.header-content h1').textContent = themeName;
+                // 可根据不同主题加载不同行程内容
+            }
+        };
+    </script>
+</body>
+</html>

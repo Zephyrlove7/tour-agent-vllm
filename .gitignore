@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+*.egg
+.eggs/
+
+# Virtual environment
+venv/
+.venv/
+env/
+
+# Environment file
+.env
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Runtime artifacts
+*.log
+audio_cache/
+chroma_db/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Project specific
+web.rar
+test_audio.mp3
+
+# Benchmark / test outputs
+*.benchmark

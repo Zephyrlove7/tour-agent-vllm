@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能旅游攻略 - 智享旅游</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            background: #F5F7FA;
+            font-family: 'PingFang SC', sans-serif;
+        }
+        .detail-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .detail-card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(22, 93, 255, 0.08);
+            padding: 30px;
+        }
+        .back-btn {
+            margin-bottom: 20px;
+            display: inline-block;
+        }
+        .download-btn {
+            background: linear-gradient(90deg, #165DFF 0%, #36CFC9 100%);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            display: inline-block;
+            margin: 20px 0;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="detail-container">
+        <!-- 返回按钮 -->
+        <button class="back-btn px-4 py-2 border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50" onclick="window.close()">
+            <i class="fa-solid fa-arrow-left mr-2"></i>返回首页
+        </button>
+
+        <!-- 详情卡片 -->
+        <div class="detail-card">
+            <h1 id="strategyTitle" class="text-3xl font-bold text-gray-800 mb-6">智能旅游攻略</h1>
+            
+            <div class="flex justify-between items-center mb-8">
+                <div>
+                    <span class="text-gray-500">生成时间：</span>
+                    <span id="generateTime" class="text-gray-700"></span>
+                </div>
+                <div class="download-btn" onclick="downloadStrategy()">
+                    <i class="fa-solid fa-download mr-2"></i>下载攻略
+                </div>
+            </div>
+
+            <div id="strategyContent" class="text-gray-700 leading-relaxed space-y-4">
+                正在生成智能攻略...
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 接口配置
+        const API_CONFIG = {
+            generateStrategy: '/api/llm/generate-strategy'
+        };
+
+        // 获取URL参数
+        function getUrlParam(name) {
+            const params = new URLSearchParams(window.location.search);
+            return params.get(name);
+        }
+
+        // 生成智能攻略
+        async function generateStrategy() {
+            const spotName = getUrlParam('spot') || '通用旅游';
+            document.getElementById('strategyTitle').textContent = `${spotName} 智能旅游攻略`;
+            document.getElementById('generateTime').textContent = new Date().toLocaleString();
+
+            try {
+                // 模拟后端请求（对接时替换为真实请求）
+                // const res = await fetch(`${API_CONFIG.generateStrategy}?spot=${encodeURIComponent(spotName)}`);
+                // const data = await res.json();
+
+                // 模拟数据（对接后端时删除）
+                const mockData = {
+                    code: 0,
+                    data: {
+                        content: `# ${spotName} 智能旅游攻略
+
+## 一、行程概览
+本次${spotName}之旅建议时长为${spotName === '玉龙雪山' ? '2-3天' : spotName === '故宫' ? '1天' : spotName === '西湖' ? '2天' : '3-5天'}，
+涵盖${spotName === '玉龙雪山' ? '自然景观和人文体验' : spotName === '故宫' ? '历史文化游览' : spotName === '西湖' ? '湖光山色和人文古迹' : '当地特色景点和美食体验'}，
+行程节奏轻松，适合${spotName === '玉龙雪山' ? '年轻人和户外爱好者' : spotName === '故宫' ? '全年龄段' : spotName === '西湖' ? '家庭和情侣' : '所有人群'}。
+
+## 二、核心景点推荐
+### 必去景点
+- ${spotName === '玉龙雪山' ? '冰川公园' : spotName === '故宫' ? '太和殿' : spotName === '西湖' ? '三潭印月' : '当地核心景点'}：
+  ${spotName === '玉龙雪山' ? '雪山之巅，俯瞰全景，是整个行程的核心' : spotName === '故宫' ? '故宫的核心建筑，见证明清两代的皇家气派' : spotName === '西湖' ? '西湖的标志景点，人民币背景图拍摄地' : '当地最具代表性的景点，不可错过'}
+
+### 备选景点
+- ${spotName === '玉龙雪山' ? '蓝月谷、云杉坪' : spotName === '故宫' ? '珍宝馆、钟表馆' : spotName === '西湖' ? '苏堤、白堤' : '当地特色小众景点'}
+
+## 三、美食推荐
+${spotName === '玉龙雪山' ? '1. 纳西烤肉：外焦里嫩，纳西特色美食' : spotName === '故宫' ? '1. 北京烤鸭：来北京必吃的特色美食' : spotName === '西湖' ? '1. 西湖醋鱼：杭帮菜代表，酸甜适口' : '1. 当地特色美食：推荐尝试，体验本地风味'}
+${spotName === '玉龙雪山' ? '2. 腊排骨火锅：鲜香入味，暖身暖心' : spotName === '故宫' ? '2. 炸酱面：老北京特色面食' : spotName === '西湖' ? '2. 东坡肉：肥而不腻，入口即化' : '2. 本地小吃：性价比高，体验市井生活'}
+
+## 四、出行贴士
+1. 交通：${spotName === '玉龙雪山' ? '建议包车或参加一日游，方便快捷' : spotName === '故宫' ? '地铁1号线天安门东站下车，步行可达' : spotName === '西湖' ? '景区内可选择观光车、游船或共享单车' : '建议提前规划交通路线，避开高峰期'}
+2. 住宿：${spotName === '玉龙雪山' ? '建议住丽江古城内，体验特色民宿' : spotName === '故宫' ? '建议住王府井或前门附近，出行方便' : spotName === '西湖' ? '建议住西湖周边，方便早起看晨景' : '建议住景区附近，节省时间'}
+3. 注意事项：${spotName === '玉龙雪山' ? '海拔较高，注意保暖，携带氧气瓶' : spotName === '故宫' ? '周一闭馆，提前预约门票' : spotName === '西湖' ? '景区较大，穿舒适鞋子' : '注意安全，保管好个人财物'}`
+                    }
+                };
+
+                // 渲染数据
+                document.getElementById('strategyContent').innerHTML = mockData.data.content.replace(/\n/g, '<br>');
+
+            } catch (error) {
+                console.error('生成攻略失败：', error);
+                document.getElementById('strategyContent').innerHTML = '<div class="text-center text-red-500 py-8">生成失败，请重试</div>';
+            }
+        }
+
+        // ✅ 核心修复：补全下载攻略函数
+        function downloadStrategy() {
+            const title = document.getElementById('strategyTitle').textContent;
+            const content = document.getElementById('strategyContent').innerText;
+            const fullContent = `${title}\n\n${content}`;
+
+            // 创建下载链接
+            const blob = new Blob([fullContent], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${title}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            alert('攻略下载成功！');
+        }
+
+        // 页面加载时执行
+        window.onload = generateStrategy;
+    </script>
+</body>
+</html>

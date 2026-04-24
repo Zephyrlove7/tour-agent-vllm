@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智享旅游 - 全国省市选择</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            background: #F5F7FA;
+            font-family: 'PingFang SC', sans-serif;
+        }
+        .region-active {
+            background: #165DFF;
+            color: white;
+        }
+        .city-card:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <!-- 顶部导航栏 -->
+    <header class="sticky top-0 bg-white shadow-sm z-50">
+        <div class="max-w-7xl mx-auto px-4 md:px-8 py-4 flex justify-between items-center">
+            <div class="flex items-center">
+                <i class="fa-solid fa-mountain-sun text-blue-600 text-2xl mr-3"></i>
+                <span class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-cyan-400">智享旅游</span>
+            </div>
+            <div class="flex items-center gap-4">
+                <button id="backToVisitorBtn" class="px-4 py-2 border border-gray-300 rounded-lg text-sm text-gray-600 hover:bg-gray-50">
+                    <i class="fa-solid fa-arrow-left mr-1"></i>返回首页
+                </button>
+                <button id="destLogoutBtn" class="px-4 py-2 border border-gray-300 rounded-lg text-sm text-gray-600 hover:bg-gray-50">
+                    <i class="fa-solid fa-right-from-bracket mr-1"></i>退出
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主内容区 -->
+    <main class="max-w-7xl mx-auto px-4 md:px-8 py-8">
+        <h2 class="text-2xl font-bold mb-6">全国旅游目的地选择</h2>
+
+        <!-- 大区筛选 -->
+        <div class="flex flex-wrap gap-2 mb-8">
+            <button class="region-btn px-4 py-2 rounded-full border region-active" data-region="all">全部</button>
+            <button class="region-btn px-4 py-2 rounded-full border" data-region="huabei">华北</button>
+            <button class="region-btn px-4 py-2 rounded-full border" data-region="dongbei">东北</button>
+            <button class="region-btn px-4 py-2 rounded-full border" data-region="huadong">华东</button>
+            <button class="region-btn px-4 py-2 rounded-full border" data-region="huanan">华南</button>
+            <button class="region-btn px-4 py-2 rounded-full border" data-region="zhongnan">中南</button>
+            <button class="region-btn px-4 py-2 rounded-full border" data-region="xibei">西北</button>
+            <button class="region-btn px-4 py-2 rounded-full border" data-region="xinan">西南</button>
+        </div>
+
+        <!-- 省市卡片列表 -->
+        <div id="cityList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- 动态渲染省市卡片 -->
+        </div>
+    </main>
+    <script src="common.js"></script>
+    <script>
+    // 验证登录状态
+    const loginUser = Common.checkLogin();
+    if (!loginUser) {
+        Common.goToPage('index.html');
+    }
+
+    // 返回游客首页
+    document.getElementById('backToVisitorBtn').addEventListener('click', () => {
+        Common.goToPage('visitor.html');
+    });
+
+    // 退出登录
+    document.getElementById('destLogoutBtn').addEventListener('click', () => {
+        Common.logout();
+    });
+
+    // 省市数据（按大区分类）
+    const cityData = {
+        huabei: ['北京', '天津', '河北', '山西', '内蒙古'],
+        dongbei: ['黑龙江', '吉林', '辽宁'],
+        huadong: ['上海', '江苏', '浙江', '安徽', '福建', '江西', '山东'],
+        huanan: ['广东', '广西', '海南'],
+        zhongnan: ['河南', '湖北', '湖南'],
+        xibei: ['陕西', '甘肃', '青海', '宁夏', '新疆'],
+        xinan: ['四川', '重庆', '贵州', '云南', '西藏']
+    };
+
+    // 渲染所有省市卡片
+    function renderCityCards(region = 'all') {
+        const cityList = document.getElementById('cityList');
+        cityList.innerHTML = '';
+
+        // 收集要展示的城市
+        let cities = [];
+        if (region === 'all') {
+            // 合并所有大区的城市
+            Object.values(cityData).forEach(regionCities => {
+                cities = [...cities, ...regionCities];
+            });
+        } else {
+            cities = cityData[region] || [];
+        }
+
+        // 渲染每个城市卡片
+        cities.forEach(city => {
+            // 查找该城市的景点
+            const spots = Common.getSpots().filter(spot => spot.city.includes(city));
+            let food = Common.getFoodByCity(city);
+            if (food === '暂无美食推荐' && spots.length > 0) {
+                food = Common.getFoodByCity(spots[0].city);
+            }
+
+            const card = document.createElement('div');
+            card.className = 'bg-white rounded-2xl shadow-sm p-6 city-card';
+            card.innerHTML = `
+                <h3 class="text-xl font-bold mb-3">${city}</h3>
+                <div class="mb-4">
+                    <p class="text-gray-600 text-sm mb-2">景点数量：${spots.length}</p>
+                    ${spots.length > 0 ? `
+                        <p class="text-gray-500 text-sm">热门景点：${spots.map(s => s.name).join('、')}</p>
+                    ` : '<p class="text-gray-500 text-sm">暂无景点数据</p>'}
+                </div>
+                <div>
+                    <p class="text-gray-600 text-sm mb-2">美食推荐：</p>
+                    <p class="text-gray-500 text-sm">${food}</p>
+                </div>
+            `;
+            cityList.appendChild(card);
+        });
+    }
+
+    // 大区筛选按钮事件
+    document.querySelectorAll('.region-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            // 移除所有active样式
+            document.querySelectorAll('.region-btn').forEach(b => {
+                b.classList.remove('region-active');
+            });
+            // 添加当前active样式
+            btn.classList.add('region-active');
+            // 渲染对应大区的城市
+            renderCityCards(btn.dataset.region);
+        });
+    });
+
+    // 页面加载时渲染全部城市
+    window.addEventListener('DOMContentLoaded', () => {
+        renderCityCards();
+    });
+    </script>
+</body>
+</html>

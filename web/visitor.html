@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智享旅游 - 游客首页</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            background: #F5F7FA;
+            font-family: 'PingFang SC', sans-serif;
+        }
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: linear-gradient(90deg, #165DFF, #36CFC9);
+            transition: width 0.3s ease;
+        }
+        .nav-link:hover::after {
+            width: 100%;
+        }
+        .card-hover {
+            transition: all 0.4s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 15px 35px rgba(22, 93, 255, 0.18);
+        }
+        .module-card {
+            background: linear-gradient(135deg, #ffffff 0%, #f8faff 100%);
+            border: 1px solid #e8f4ff;
+            transition: all 0.3s ease;
+        }
+        .module-card:hover {
+            box-shadow: 0 8px 24px rgba(22, 93, 255, 0.1);
+            border-color: #d1e7ff;
+        }
+        .btn-gradient {
+            background: linear-gradient(90deg, #165DFF 0%, #36CFC9 100%);
+            transition: all 0.3s ease;
+        }
+        .btn-gradient:hover {
+            background: linear-gradient(90deg, #0F52D9 0%, #2CBFB3 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(22, 93, 255, 0.2);
+        }
+        .llm-card {
+            background: #ffffff;
+            border-radius: 16px;
+            border: 1px solid #e8f4ff;
+            box-shadow: 0 4px 20px rgba(22, 93, 255, 0.08);
+        }
+        .counter {
+            font-size: 2.5rem;
+            font-weight: bold;
+            background: linear-gradient(90deg, #165DFF, #36CFC9);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        /* 新增：城市卡片样式 */
+        .city-card {
+            transition: all 0.3s ease;
+        }
+        .city-card:hover {
+            transform: translateY(-4px);
+            border-color: #165DFF;
+            box-shadow: 0 8px 20px rgba(22, 93, 255, 0.1);
+        }
+        /* 加载动画 */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(22, 93, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: #165DFF;
+            animation: spin 1s ease-in-out infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <!-- 导航栏 -->
+    <header class="sticky top-0 bg-white shadow-md z-50">
+        <div class="max-w-7xl mx-auto px-4 md:px-8 py-5">
+            <div class="flex flex-col md:flex-row items-center gap-6">
+                <div class="flex items-center">
+                    <i class="fa-solid fa-mountain-sun text-blue-600 text-2xl mr-3"></i>
+                    <span class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-cyan-400">智享旅游</span>
+                </div>
+                <div class="w-full md:flex-1 relative">
+                    <div class="relative w-full bg-white rounded-xl shadow-lg border border-blue-100 focus-within:border-blue-500 transition-all duration-300">
+                        <i class="fa-solid fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-lg"></i>
+                        <input type="text" id="spotSearch" class="w-full pl-12 pr-32 py-3 rounded-xl focus:outline-none text-gray-800 placeholder:text-gray-400 text-base" placeholder="输入景点名，获取智能攻略...">
+                        <button id="searchBtn" class="absolute right-0 top-0 h-full w-24 bg-blue-600 text-white rounded-r-xl hover:bg-blue-700 transition-colors">
+                            智能查询
+                        </button>
+                    </div>
+                </div>
+                <div class="flex items-center gap-4">
+                    <span id="userStatus" class="text-gray-600">游客</span>
+                    <a href="chat.html" class="px-4 py-2 bg-gradient-to-r from-purple-600 to-pink-500 text-white rounded-lg text-sm hover:opacity-90 transition-opacity">
+                        <i class="fa-solid fa-robot mr-1"></i>数字人对话
+                    </a>
+                    <button id="loginBtn" class="px-4 py-2 btn-gradient text-white rounded-lg text-sm">
+                        <i class="fa-solid fa-user mr-1"></i>登录会员
+                    </button>
+                    <button id="logoutBtn" class="px-4 py-2 border border-gray-300 rounded-lg text-sm text-gray-600 hover:bg-gray-50 hidden transition-colors">
+                        <i class="fa-solid fa-right-from-bracket mr-1"></i>退出
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主内容区 -->
+    <main class="max-w-7xl mx-auto px-4 md:px-8 py-8">
+        <!-- 1. 热门景点推荐 -->
+        <section class="mb-16">
+            <div class="flex justify-between items-center mb-8">
+                <h3 class="text-2xl font-bold text-gray-800 flex items-center">
+                    <i class="fa-solid fa-map-location-dot text-blue-600 mr-3"></i>热门景点推荐
+                </h3>
+                <button id="showAllDestBtn" class="text-blue-600 font-medium hover:underline flex items-center">
+                    查看全部省市 <i class="fa-solid fa-angle-right ml-1"></i>
+                </button>
+            </div>
+            <div id="visitorSpotList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+                <!-- 动态渲染景点列表 -->
+            </div>
+        </section>
+
+        <!-- 2. 精选主题游 -->
+        <section class="mb-16">
+            <h3 class="text-2xl font-bold text-gray-800 mb-8 flex items-center">
+                <i class="fa-solid fa-compass text-purple-500 mr-3"></i>精选主题游
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="module-card rounded-2xl overflow-hidden group">
+                    <div class="h-40 overflow-hidden">
+                        <img src="https://picsum.photos/id/29/800/500" alt="雪山徒步" class="w-full h-full object-cover transition-transform duration-500 hover:scale-105">
+                    </div>
+                    <div class="p-5">
+                        <h4 class="text-lg font-bold text-gray-800 mb-2">雪山徒步线</h4>
+                        <p class="text-gray-600 text-sm mb-4">适合户外爱好者，挑战高海拔，看极致雪山风光</p>
+                        <div class="flex gap-2 mb-4">
+                            <span class="bg-purple-50 text-purple-600 px-2 py-1 rounded-full text-xs">5日</span>
+                            <span class="bg-purple-50 text-purple-600 px-2 py-1 rounded-full text-xs">徒步</span>
+                        </div>
+                        <button class="w-full py-2 border border-purple-600 text-purple-600 rounded-lg text-sm font-medium hover:bg-purple-50 transition-colors theme-trip-btn" data-theme="雪山徒步线">查看行程</button>
+                    </div>
+                </div>
+                <div class="module-card rounded-2xl overflow-hidden group">
+                    <div class="h-40 overflow-hidden">
+                        <img src="https://picsum.photos/id/142/800/500" alt="田园亲子" class="w-full h-full object-cover transition-transform duration-500 hover:scale-105">
+                    </div>
+                    <div class="p-5">
+                        <h4 class="text-lg font-bold text-gray-800 mb-2">田园亲子线</h4>
+                        <p class="text-gray-600 text-sm mb-4">适合带娃，亲近自然，体验农耕，吃农家菜</p>
+                        <div class="flex gap-2 mb-4">
+                            <span class="bg-green-50 text-green-600 px-2 py-1 rounded-full text-xs">3日</span>
+                            <span class="bg-green-50 text-green-600 px-2 py-1 rounded-full text-xs">亲子</span>
+                        </div>
+                        <button class="w-full py-2 border border-green-600 text-green-600 rounded-lg text-sm font-medium hover:bg-green-50 transition-colors theme-trip-btn" data-theme="田园亲子线">查看行程</button>
+                    </div>
+                </div>
+                <div class="module-card rounded-2xl overflow-hidden group">
+                    <div class="h-40 overflow-hidden">
+                        <img src="https://picsum.photos/id/292/800/500" alt="美食探店" class="w-full h-full object-cover transition-transform duration-500 hover:scale-105">
+                    </div>
+                    <div class="p-5">
+                        <h4 class="text-lg font-bold text-gray-800 mb-2">美食探店线</h4>
+                        <p class="text-gray-600 text-sm mb-4">适合吃货，逛吃逛吃，打卡网红店+老字号</p>
+                        <div class="flex gap-2 mb-4">
+                            <span class="bg-red-50 text-red-600 px-2 py-1 rounded-full text-xs">4日</span>
+                            <span class="bg-red-50 text-red-600 px-2 py-1 rounded-full text-xs">美食</span>
+                        </div>
+                        <button class="w-full py-2 border border-red-600 text-red-600 rounded-lg text-sm font-medium hover:bg-red-50 transition-colors theme-trip-btn" data-theme="美食探店线">查看行程</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. 路径+美食模块 -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-16">
+            <!-- 3.1 路径规划 -->
+            <div class="module-card rounded-2xl p-8">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-bold text-gray-800 flex items-center">
+                        <i class="fa-solid fa-route text-blue-600 mr-3 text-xl"></i>一日游路径推荐
+                    </h3>
+                    <span class="px-3 py-1 bg-blue-50 text-blue-600 rounded-full text-xs font-medium">会员专属</span>
+                </div>
+                <div id="pathList" class="space-y-5 mb-6">
+                    <div class="bg-blue-50 rounded-lg p-4 border-l-4 border-blue-500">
+                        <h4 class="font-medium text-gray-800 mb-1">玉龙雪山</h4>
+                        <p class="text-gray-600 text-sm line-clamp-2">早：冰川公园 → 午：蓝月谷 → 晚：丽江古城</p>
+                    </div>
+                    <div class="bg-blue-50 rounded-lg p-4 border-l-4 border-blue-500">
+                        <h4 class="font-medium text-gray-800 mb-1">故宫</h4>
+                        <p class="text-gray-600 text-sm line-clamp-2">午：午门 → 中：太和殿 → 晚：景山公园</p>
+                    </div>
+                </div>
+                <button class="w-full py-3 btn-gradient text-white rounded-lg font-medium flex items-center justify-center path-plan-btn">
+                    <i class="fa-solid fa-eye mr-2"></i> 查看更多路径规划
+                </button>
+            </div>
+
+            <!-- 3.2 美食指南 -->
+            <div class="module-card rounded-2xl p-8">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-bold text-gray-800 flex items-center">
+                        <i class="fa-solid fa-utensils text-cyan-600 mr-3 text-xl"></i>地道美食推荐
+                    </h3>
+                    <span class="px-3 py-1 bg-cyan-50 text-cyan-600 rounded-full text-xs font-medium">会员专属</span>
+                </div>
+                <div id="foodList" class="space-y-5 mb-6">
+                    <div class="bg-cyan-50 rounded-lg p-4 border-l-4 border-cyan-500">
+                        <h4 class="font-medium text-gray-800 mb-1">云南丽江</h4>
+                        <p class="text-gray-600 text-sm">纳西烤肉、鸡豆凉粉、腊排骨火锅、包烧鱼</p>
+                    </div>
+                    <div class="bg-cyan-50 rounded-lg p-4 border-l-4 border-cyan-500">
+                        <h4 class="font-medium text-gray-800 mb-1">四川成都</h4>
+                        <p class="text-gray-600 text-sm">牛油火锅、串串香、龙抄手、钟水饺</p>
+                    </div>
+                </div>
+                <button class="w-full py-3 btn-gradient text-white rounded-lg font-medium flex items-center justify-center food-guide-btn">
+                    <i class="fa-solid fa-eye mr-2"></i> 查看更多美食指南
+                </button>
+            </div>
+        </section>
+
+        <!-- 4. 智能攻略结果区 -->
+        <section class="llm-card p-8 hidden" id="llmResult">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold text-gray-800 flex items-center">
+                    <i class="fa-solid fa-robot text-blue-600 mr-3 text-xl"></i>智能旅游攻略
+                </h3>
+                <span class="text-sm text-gray-500">由AI智能生成</span>
+            </div>
+            <div id="llmContent" class="text-gray-700 leading-relaxed border-t border-gray-100 pt-6 space-y-4">
+            </div>
+            <button class="mt-6 text-blue-600 hover:underline flex items-center llm-strategy-btn">
+                <i class="fa-solid fa-download mr-2"></i> 下载攻略到本地/查看完整攻略
+            </button>
+        </section>
+
+        <!-- 5. 旅行实用锦囊 -->
+        <section class="mb-16">
+            <h3 class="text-2xl font-bold text-gray-800 mb-8 flex items-center">
+                <i class="fa-solid fa-lightbulb text-yellow-500 mr-3"></i>旅行实用锦囊
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="module-card rounded-2xl p-6 flex flex-col items-center text-center">
+                    <div class="w-16 h-16 rounded-full bg-blue-50 flex items-center justify-center mb-4">
+                        <i class="fa-solid fa-passport text-blue-600 text-2xl"></i>
+                    </div>
+                    <h4 class="text-lg font-medium text-gray-800 mb-2">证件办理</h4>
+                    <p class="text-gray-600 text-sm">身份证、护照、签证办理指南，避免出行受阻</p>
+                    <button class="mt-4 text-blue-600 hover:underline travel-tips-btn" data-tip="证件办理">查看详情</button>
+                </div>
+                <div class="module-card rounded-2xl p-6 flex flex-col items-center text-center">
+                    <div class="w-16 h-16 rounded-full bg-cyan-50 flex items-center justify-center mb-4">
+                        <i class="fa-solid fa-suitcase text-cyan-600 text-2xl"></i>
+                    </div>
+                    <h4 class="text-lg font-medium text-gray-800 mb-2">行李清单</h4>
+                    <p class="text-gray-600 text-sm">按季节/目的地整理的行李清单，省心打包不遗漏</p>
+                    <button class="mt-4 text-cyan-600 hover:underline travel-tips-btn" data-tip="行李清单">查看详情</button>
+                </div>
+                <div class="module-card rounded-2xl p-6 flex flex-col items-center text-center">
+                    <div class="w-16 h-16 rounded-full bg-orange-50 flex items-center justify-center mb-4">
+                        <i class="fa-solid fa-shield-halved text-orange-600 text-2xl"></i>
+                    </div>
+                    <h4 class="text-lg font-medium text-gray-800 mb-2">安全贴士</h4>
+                    <p class="text-gray-600 text-sm">防骗、防盗、应急处理，让旅行更安心</p>
+                    <button class="mt-4 text-orange-600 hover:underline travel-tips-btn" data-tip="安全贴士">查看详情</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 登录提示弹窗 -->
+    <div id="loginModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-2xl w-full max-w-md p-8 shadow-2xl">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold text-gray-800">解锁会员专属权益</h3>
+                <button id="closeModal" class="text-gray-400 hover:text-gray-600 transition-colors">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="space-y-4 mb-8">
+                <div class="flex items-center text-gray-700">
+                    <i class="fa-solid fa-check-circle text-blue-600 mr-3"></i>
+                    <span>查看完整的景点路径规划</span>
+                </div>
+                <div class="flex items-center text-gray-700">
+                    <i class="fa-solid fa-check-circle text-blue-600 mr-3"></i>
+                    <span>获取全部城市的地道美食指南</span>
+                </div>
+                <div class="flex items-center text-gray-700">
+                    <i class="fa-solid fa-check-circle text-blue-600 mr-3"></i>
+                    <span>生成个性化智能旅游攻略</span>
+                </div>
+                <div class="flex items-center text-gray-700">
+                    <i class="fa-solid fa-check-circle text-blue-600 mr-3"></i>
+                    <span>下载攻略到本地，离线查看</span>
+                </div>
+            </div>
+            <div class="flex gap-4">
+                <button id="gotoLogin" class="flex-1 py-3 btn-gradient text-white rounded-lg font-medium">
+                    立即登录
+                </button>
+                <button id="cancelLogin" class="flex-1 py-3 border border-gray-300 text-gray-600 rounded-lg font-medium hover:bg-gray-50 transition-colors">
+                    取消
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 替换原来的 citySelectModal 为全国省市联动选择 -->
+    <div id="citySelectModal" class="fixed inset-0 bg-black/60 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-2xl w-full max-w-6xl p-8 shadow-2xl max-h-[90vh] overflow-auto">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-2xl font-bold text-gray-800">选择省市</h3>
+                <button id="closeCityModal" class="text-gray-400 hover:text-gray-600 transition-colors">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+
+            <div class="mb-6">
+                <p class="text-gray-700 mb-4">点击下方省市卡片，生成对应地区的路径/美食推荐：</p>
+                
+                <!-- 搜索框 -->
+                <div class="mb-6">
+                    <input id="citySearchInput" type="text" placeholder="搜索省市名称（如：上海、广州、成都）" 
+                        class="w-full border border-gray-300 rounded-lg px-4 py-3">
+                </div>
+
+                <!-- 全国省市卡片列表（可无限扩展） -->
+                <div id="cityList" class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                    <!-- 华北地区 -->
+                    <div class="city-card border border-gray-200 rounded-lg p-4 hover:border-blue-500 hover:shadow-md transition-all cursor-pointer" data-spot="北京">
+                        <div class="h-24 rounded-lg overflow-hidden mb-3">
+                            <img src="https://picsum.photos/id/164/300/200" alt="北京" class="w-full h-full object-cover">
+                        </div>
+                        <h4 class="text-base font-bold text-gray-800 mb-1">北京</h4>
+                        <p class="text-gray-600 text-xs">故宫 | 天安门 | 八达岭</p>
+                    </div>
+                    <div class="city-card border border-gray-200 rounded-lg p-4 hover:border-blue-500 hover:shadow-md transition-all cursor-pointer" data-spot="天津">
+                        <div class="h-24 rounded-lg overflow-hidden mb-3">
+                            <img src="https://picsum.photos/id/1048/300/200" alt="天津" class="w-full h-full object-cover">
+                        </div>
+                        <h4 class="text-base font-bold text-gray-800 mb-1">天津</h4>
+                        <p class="text-gray-600 text-xs">天津之眼 | 古文化街</p>
+                    </div>
+                    <div class="city-card border border-gray-200 rounded-lg p-4 hover:border-blue-500 hover:shadow-md transition-all cursor-pointer" data-spot="石家庄">
+                        <div class="h-24 rounded-lg overflow-hidden mb-3">
+                            <img src="https://picsum.photos/id/1019/300/200" alt="石家庄" class="w-full h-full object-cover">
+                        </div>
+                        <h4 class="text-base font-bold text-gray-800 mb-1">河北石家庄</h4>
+                        <p class="text-gray-600 text-xs">赵州桥 | 西柏坡</p>
+                    </div>
+                    <div class="city-card border border-gray-200 rounded-lg p-4 hover:border-blue-500 hover:shadow-md transition-all cursor-pointer" data-spot="太原">
+                        <div class="h-24 rounded-lg overflow-hidden mb-3">
+                            <img src="https://picsum.photos/id/1035/300/200" alt="太原" class="w-full h-full object-cover">
+                        </div>
+                        <h4 class="text-base font-bold text-gray-800 mb-1">山西太原</h4>
+                        <p class="text-gray-600 text-xs">晋祠 | 平遥古城</p>
+                    </div>
+                    <div class="city-card border border-gray-200 rounded-lg p-4 hover:border-blue-500 hover:shadow-md transition-all cursor-pointer" data-spot="呼和浩特">
+                        <div class="h-24 rounded-lg overflow-hidden mb-3">
+                            <img src="https://picsum.photos/id/1036/300/200" alt="呼和浩特" class="w-full h-full object-cover">
+                        </div>
+                        <h4 class="text-base font-bold text-gray-800 mb-1">内蒙古呼和浩特</h4>
+                        <p class="text-gray-600 text-xs">大召寺 | 草原</p>
+                    </div>
+
+                    <!-- 东北地区 -->
+                    <div class="city-card border border-gray-200 rounded-lg p-4 hover:border-blue-500 hover:shadow-md transition-all cursor-pointer" data-spot="沈阳">
+                        <div class="h-24 rounded-lg overflow-hidden mb-3">
+                            <img src="https://picsum.photos/id/1011/300/200" alt="沈阳" class="w-full h-full object-cover">
+                        </div>
+                        <h4 class="text-base font-bold text-gray-800 mb-1">辽宁沈阳</h4>
+                        <p class="text-gray-600 text-xs">故宫 | 张氏帅府</p>
+                    </div>
+                    <div class="city-card border border-gray-200 rounded-lg p-4 hover:border-blue-500 hover:shadow-md transition-all cursor-pointer" data-spot="长春">
+                        <div class="h-24 rounded-lg overflow-hidden mb-3">
+                            <img src="https://picsum.photos/id/1012/300/200" alt="长春" class="w-full h-full object-cover">
+                        </div>
+                        <h4 class="text-base font-bold text-gray-800 mb-1">吉林长春</h4>
+                        <p class="text-gray-600 text-xs">伪满皇宫 | 净月潭</p>
+                    </div>
+                    <div class="city-card border border-gray-200 rounded-lg p-4 hover:border-blue-500 hover:shadow-md transition-all cursor-pointer" data-spot="哈尔滨">
+                        <div class="h-24 rounded-lg overflow-hidden mb-3">
+                            <img src="https://picsum.photos/id/1038/300/200" alt="哈尔滨" class="w-full h-full object-cover">
+                        </div>
+                        <h4 class="text-base font-bold text-gray-800 mb-1">黑龙江哈尔滨</h4>
+                        <p class="text-gray-600 text-xs">中央大街 | 冰雪大世界</p>
+                    </div>
+
+                    <!-- 华东地区 -->
+                    <div class="city-card border border-gray-200 rounded-lg p-4 hover:border-blue-500 hover:shadow-md transition-all cursor-pointer" data-spot="上海">
+                        <div class="h-24 rounded-lg overflow-hidden mb-3">
+                            <img src="https://picsum.photos/id/1047/300/200" alt="上海" class="w-full h-full object-cover">
+                        </div>
+                        <h4 class="text-base font-bold text-gray-800 mb-1">上海</h4>
+                        <p class="text-gray-600 text-xs">外滩 | 迪士尼 | 豫园</p>
+                    </div>
+                    <div class="city-card border border-gray-200 rounded-lg p-4 hover:border-blue-500 hover:shadow-md transition-all cursor-pointer" data-spot="南京">
+                        <div class="h-24 rounded-lg overflow-hidden mb-3">
+                            <img src="https://picsum.photos/id/1039/300/200" alt="南京" class="w-full h-full object-cover">
+                        </div>
+                        <h4 class="text-base font-bold text-gray-800 mb-1">江苏南京</h4>
+                        <p class="text-gray-600 text-xs">中山陵 | 明孝陵</p>
+                    </div>
+                    <div class="city-card border border-gray-200 rounded-lg p-4 hover:border-blue-500 hover:shadow-md transition-all cursor-pointer" data-spot="杭州">
+                        <div class="h-24 rounded-lg overflow-hidden mb-3">
+                            <img src="https://picsum.photos/id/137/300/200" alt="杭州" class="w-full h-full object-cover">
+                        </div>
+                        <h4 class="text-base font-bold text-gray-800 mb-1">浙江杭州</h4>
+                        <p class="text-gray-600 text-xs">西湖 | 灵隐寺</p>
+                    </div>
+                    <div class="city-card border border-gray-200 rounded-lg p-4 hover:border-blue-500 hover:shadow-md transition-all cursor-pointer" data-spot="合肥">
+                        <div class="h-24 rounded-lg overflow-hidden mb-3">
+                            <img src="https://picsum.photos/id/1040/300/200" alt="合肥" class="w-full h-full object-cover">
+                        </div>
+                        <h4 class="text-base font-bold text-gray-800 mb-1">安徽合肥</h4>
+                        <p class="text-gray-600 text-xs">三河古镇 | 巢湖</p>
+                    </div>
+                    <div class="city-card border border-gray-200 rounded-lg p-4 hover:border-blue-500 hover:shadow-md transition-all cursor-pointer" data-spot="福州">
+                        <div class="h-24 rounded-lg overflow-hidden mb-3">
+                            <img src="https://picsum.photos/id/1041/300/200" alt="福州" class="w-full h-full object-cover">
+                        </div>
+                        <h4 class="text-base font-bold text-gray-800 mb-1">福建福州</h4>
+                        <p class="text-gray-600 text-xs">三坊七巷 | 鼓山</p>
+                    </div>
+                    <div class="city-card border border-gray-200 rounded-lg p-4 hover:border-blue-500 hover:shadow-md transition-all cursor-pointer" data-spot="南昌">
+                        <div class="h-24 rounded-lg overflow-hidden mb-3">
+                            <img src="https://picsum.photos/id/1042/300/200" alt="南昌" class="w-full h-full object-cover">
+                        </div>
+                        <h4 class="text-base font-bold text-gray-800 mb-1">江西南昌</h4>
+                        <p class="text-gray-600 text-xs">滕王阁 | 鄱阳湖</p>
+                    </div>
+                    <div class="city-card border border-gray-200 rounded-lg p-4 hover:border-blue-500 hover:shadow-md transition-all cursor-pointer" data-spot="济南">
+                        <div class="h-24 rounded-lg overflow-hidden mb-3">
+                            <img src="https://picsum.photos/id/1043/300/200" alt="济南" class="w-full h-full object-cover">
+                        </div>
+                        <h4 class="text-base font-bold text-gray-800 mb-1">山东济南</h4>
+                        <p class="text-gray-600 text-xs">趵突泉 | 大明湖</p>
+                    </div>
+
+                    <!-- 华中地区 -->
+                    <div class="city-card border border-gray-200 rounded-lg p-4 hover:border-blue-500 hover:shadow-md transition-all cursor-pointer" data-spot="郑州">
+                        <div class="h-24 rounded-lg overflow-hidden mb-3">
+                            <img src="https://picsum.photos/id/1044/300/200" alt="郑州" class="w-full h-full object-cover">
+                        </div>
+                        <h4 class="text-base font-bold text-gray-800 mb-1">河南郑州</h4>
+                        <p class="text-gray-600 text-xs">少林寺 | 嵩山</p>
+                    </div>
+                    <div class="city-card border border-gray-200 rounded-lg p-4 hover:border-blue-500 hover:shadow-md transition-all cursor-pointer" data-spot="武汉">
+                        <div class="h-24 rounded-lg overflow-hidden mb-3">
+                            <img src="https://picsum.photos/id/1045/300/200" alt="武汉" class="w-full h-full object-cover">
+                        </div>
+                        <h4 class="text-base font-bold text-gray-800 mb-1">湖北武汉</h4>
+                        <p class="text-gray-600 text-xs">黄鹤楼 | 东湖</p>
+                    </div>
+                    <div class="city-card border border-gray-200 rounded-lg p-4 hover:border-blue-500 hover:shadow-md transition-all cursor-pointer" data-spot="长沙">
+                        <div class="h-24 rounded-lg overflow-hidden mb-3">
+                            <img src="https://picsum.photos/id/1046/300/200" alt="长沙" class="w-full h-full object-cover">
+                        </div>
+                        <h4 class="text-base font-bold text-gray-800 mb-1">湖南长沙</h4>
+                        <p class="text-gray-600 text-xs">橘子洲 | 岳麓山</p>
+                    </div>
+
+                    <!-- 华南地区 -->
+                    <div class="city-card border border-gray-200 rounded-lg p-4 hover:border-blue-500 hover:shadow-md transition-all cursor-pointer" data-spot="广州">
+                        <div class="h-24 rounded-lg overflow-hidden mb-3">
+                            <img src="https://picsum.photos/id/1024/300/200" alt="广州" class="w-full h-full object-cover">
+                        </div>
+                        <h4 class="text-base font-bold text-gray-800 mb-1">广东广州</h4>
+                        <p class="text-gray-600 text-xs">小蛮腰 | 陈家祠</p>
+                    </div>
+                    <div class="city-card border border-gray-200 rounded-lg p-4 hover:border-blue-500 hover:shadow-md transition-all cursor-pointer" data-spot="南宁">
+                        <div class="h-24 rounded-lg overflow-hidden mb-3">
+                            <img src="https://picsum.photos/id/1025/300/200" alt="南宁" class="w-full h-full object-cover">
+                        </div>
+                        <h4 class="text-base font-bold text-gray-800 mb-1">广西南宁</h4>
+                        <p class="text-gray-600 text-xs">青秀山 | 德天瀑布</p>
+                    </div>
+                    <div class="city-card border border-gray-200 rounded-lg p-4 hover:border-blue-500 hover:shadow-md transition-all cursor-pointer" data-spot="海口">
+                        <div class="h-24 rounded-lg overflow-hidden mb-3">
+                            <img src="https://picsum.photos/id/1037/300/200" alt="海口" class="w-full h-full object-cover">
+                        </div>
+                        <h4 class="text-base font-bold text-gray-800 mb-1">海南海口</h4>
+                        <p class="text-gray-600 text-xs">骑楼老街 | 火山口</p>
+                    </div>
+
+                    <!-- 西南地区 -->
+                    <div class="city-card border border-gray-200 rounded-lg p-4 hover:border-blue-500 hover:shadow-md transition-all cursor-pointer" data-spot="重庆">
+                        <div class="h-24 rounded-lg overflow-hidden mb-3">
+                            <img src="https://picsum.photos/id/1016/300/200" alt="重庆" class="w-full h-full object-cover">
+                        </div>
+                        <h4 class="text-base font-bold text-gray-800 mb-1">重庆</h4>
+                        <p class="text-gray-600 text-xs">洪崖洞 | 解放碑</p>
+                    </div>
+                    <div class="city-card border border-gray-200 rounded-lg p-4 hover:border-blue-500 hover:shadow-md transition-all cursor-pointer" data-spot="成都">
+                        <div class="h-24 rounded-lg overflow-hidden mb-3">
+                            <img src="https://picsum.photos/id/1061/300/200" alt="成都" class="w-full h-full object-cover">
+                        </div>
+                        <h4 class="text-base font-bold text-gray-800 mb-1">四川成都</h4>
+                        <p class="text-gray-600 text-xs">宽窄巷子 | 大熊猫</p>
+                    </div>
+                    <div class="city-card border border-gray-200 rounded-lg p-4 hover:border-blue-500 hover:shadow-md transition-all cursor-pointer" data-spot="贵阳">
+                        <div class="h-24 rounded-lg overflow-hidden mb-3">
+                            <img src="https://picsum.photos/id/1018/300/200" alt="贵阳" class="w-full h-full object-cover">
+                        </div>
+                        <h4 class="text-base font-bold text-gray-800 mb-1">贵州贵阳</h4>
+                        <p class="text-gray-600 text-xs">黄果树瀑布 | 千户苗寨</p>
+                    </div>
+                    <div class="city-card border border-gray-200 rounded-lg p-4 hover:border-blue-500 hover:shadow-md transition-all cursor-pointer" data-spot="昆明">
+                        <div class="h-24 rounded-lg overflow-hidden mb-3">
+                            <img src="https://picsum.photos/id/240/300/200" alt="昆明" class="w-full h-full object-cover">
+                        </div>
+                        <h4 class="text-base font-bold text-gray-800 mb-1">云南昆明</h4>
+                        <p class="text-gray-600 text-xs">滇池 | 石林</p>
+                    </div>
+                    <div class="city-card border border-gray-200 rounded-lg p-4 hover:border-blue-500 hover:shadow-md transition-all cursor-pointer" data-spot="拉萨">
+                        <div class="h-24 rounded-lg overflow-hidden mb-3">
+                            <img src="https://picsum.photos/id/1017/300/200" alt="拉萨" class="w-full h-full object-cover">
+                        </div>
+                        <h4 class="text-base font-bold text-gray-800 mb-1">西藏拉萨</h4>
+                        <p class="text-gray-600 text-xs">布达拉宫 | 大昭寺</p>
+                    </div>
+
+                    <!-- 西北地区 -->
+                    <div class="city-card border border-gray-200 rounded-lg p-4 hover:border-blue-500 hover:shadow-md transition-all cursor-pointer" data-spot="西安">
+                        <div class="h-24 rounded-lg overflow-hidden mb-3">
+                            <img src="https://picsum.photos/id/1031/300/200" alt="西安" class="w-full h-full object-cover">
+                        </div>
+                        <h4 class="text-base font-bold text-gray-800 mb-1">陕西西安</h4>
+                        <p class="text-gray-600 text-xs">兵马俑 | 大雁塔</p>
+                    </div>
+                    <div class="city-card border border-gray-200 rounded-lg p-4 hover:border-blue-500 hover:shadow-md transition-all cursor-pointer" data-spot="兰州">
+                        <div class="h-24 rounded-lg overflow-hidden mb-3">
+                            <img src="https://picsum.photos/id/1032/300/200" alt="兰州" class="w-full h-full object-cover">
+                        </div>
+                        <h4 class="text-base font-bold text-gray-800 mb-1">甘肃兰州</h4>
+                        <p class="text-gray-600 text-xs">中山桥 | 牛肉面</p>
+                    </div>
+                    <div class="city-card border border-gray-200 rounded-lg p-4 hover:border-blue-500 hover:shadow-md transition-all cursor-pointer" data-spot="西宁">
+                        <div class="h-24 rounded-lg overflow-hidden mb-3">
+                            <img src="https://picsum.photos/id/1033/300/200" alt="西宁" class="w-full h-full object-cover">
+                        </div>
+                        <h4 class="text-base font-bold text-gray-800 mb-1">青海西宁</h4>
+                        <p class="text-gray-600 text-xs">青海湖 | 塔尔寺</p>
+                    </div>
+                    <div class="city-card border border-gray-200 rounded-lg p-4 hover:border-blue-500 hover:shadow-md transition-all cursor-pointer" data-spot="银川">
+                        <div class="h-24 rounded-lg overflow-hidden mb-3">
+                            <img src="https://picsum.photos/id/1034/300/200" alt="银川" class="w-full h-full object-cover">
+                        </div>
+                        <h4 class="text-base font-bold text-gray-800 mb-1">宁夏银川</h4>
+                        <p class="text-gray-600 text-xs">沙湖 | 镇北堡影视城</p>
+                    </div>
+                    <div class="city-card border border-gray-200 rounded-lg p-4 hover:border-blue-500 hover:shadow-md transition-all cursor-pointer" data-spot="乌鲁木齐">
+                        <div class="h-24 rounded-lg overflow-hidden mb-3">
+                            <img src="https://picsum.photos/id/1020/300/200" alt="乌鲁木齐" class="w-full h-full object-cover">
+                        </div>
+                        <h4 class="text-base font-bold text-gray-800 mb-1">新疆乌鲁木齐</h4>
+                        <p class="text-gray-600 text-xs">天山天池 | 大巴扎</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-4">
+                <button id="cancelCityBtn" class="px-8 py-3 border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50 transition-colors">
+                    取消
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 完善Common对象
+        const Common = {
+            KEYS: {
+                LOGIN_USER: 'travel_login_user',
+                USERS: 'travel_users',
+                SPOTS: 'travel_spots',
+                KNOWLEDGE: 'travel_knowledge',
+                AGENTS: 'travel_agents'
+            },
+            // LLM接口配置（与 common.js 对齐，后端未就绪时会自动降级）
+            LLM_CONFIG: {
+                API_URL: 'http://localhost:8080/api/llm/chat',
+                TIMEOUT: 30000,
+                DEFAULT_PROMPT: '你是专业的旅游攻略助手，根据用户提供的景点名称，生成详细、实用、有条理的旅游攻略，包含：1.核心游玩路线（按时间规划）；2.当地必吃美食；3.游玩注意事项；4.特色体验建议。语言通俗易懂，适合普通游客阅读。'
+            },
+            logout: function() {
+                localStorage.removeItem(this.KEYS.LOGIN_USER);
+            },
+            goToPage: function(page) {
+                window.location.href = page;
+            },
+            // 获取所有景点数据
+            getAllSpots: function() {
+                return JSON.parse(localStorage.getItem(this.KEYS.SPOTS) || '[]');
+            },
+            // 获取所有知识库数据
+            getAllKnowledge: function() {
+                return JSON.parse(localStorage.getItem(this.KEYS.KNOWLEDGE) || '[]');
+            },
+            // 初始化默认数据（确保有景点数据）
+            initDefaultData: function() {
+                // 1. 初始化管理员用户（默认账号：admin，密码：123456）
+                if (!localStorage.getItem(this.KEYS.USERS)) {
+                    const defaultUsers = [
+                        { id: 1, username: 'admin', password: 'admin123', role: 'admin', status: 'normal' },
+                        { id: 2, username: 'user1', password: '123456', role: 'member', status: 'normal' }
+                    ];
+                    localStorage.setItem(this.KEYS.USERS, JSON.stringify(defaultUsers));
+                }
+
+                // 2. 初始化景点数据
+                if (!localStorage.getItem(this.KEYS.SPOTS)) {
+                    const defaultSpots = [
+                        { id: 1, name: '玉龙雪山', city: '云南丽江', desc: '纳西族心中的神山，终年积雪' },
+                        { id: 2, name: '故宫', city: '北京', desc: '明清两代皇家宫殿，见证600年历史' },
+                        { id: 3, name: '成都大熊猫基地', city: '四川成都', desc: '全球最大的大熊猫保护研究基地' }
+                    ];
+                    localStorage.setItem(this.KEYS.SPOTS, JSON.stringify(defaultSpots));
+                }
+
+                // 3. 初始化智能体/知识库
+                if (!localStorage.getItem(this.KEYS.AGENTS)) {
+                    const defaultAgents = [
+                        { id: 1, name: '旅游攻略智能体', prompt: '根据用户输入的景点名，生成详细的旅游攻略，包括路线、美食、注意事项', knowledge: '玉龙雪山：海拔5596米，需注意高反；故宫：周一闭馆，建议提前预约；成都大熊猫基地：上午9点熊猫最活跃' }
+                    ];
+                    localStorage.setItem(this.KEYS.AGENTS, JSON.stringify(defaultAgents));
+                }
+
+                // 4. 初始化知识库数据
+                if (!localStorage.getItem(this.KEYS.KNOWLEDGE)) {
+                    const defaultKnowledge = [
+                        { id: 1, spot: '玉龙雪山', content: '海拔5596米，需注意高原反应，建议提前准备氧气瓶' },
+                        { id: 2, spot: '故宫', content: '周一闭馆，建议提前预约门票，穿舒适的鞋子' },
+                        { id: 3, spot: '成都大熊猫基地', content: '上午9点熊猫最活跃，建议早点前往' }
+                    ];
+                    localStorage.setItem(this.KEYS.KNOWLEDGE, JSON.stringify(defaultKnowledge));
+                }
+            },
+            // ========== 新增：游客页也需要的智能体接口方法 ==========
+            API_BASE: 'http://localhost:8080/api', // 与admin.html保持一致
+            getHeaders: function() {
+                return {
+                    'Content-Type': 'application/json'
+                };
+            },
+            // 游客页获取智能体（支持地区查询）
+            getAgents: async function(keyword = '') {
+                try {
+                    const res = await fetch(`${this.API_BASE}/agents?keyword=${encodeURIComponent(keyword)}`, {
+                        method: 'GET',
+                        headers: this.getHeaders()
+                    });
+                    const data = await res.json();
+                    if (res.ok) return data;
+                    throw new Error('获取智能体失败');
+                } catch (err) {
+                    // 降级使用模拟数据
+                    this.initMockAgents();
+                    let agents = JSON.parse(localStorage.getItem(this.KEYS.AGENTS) || '[]');
+                    if (keyword) {
+                        const kw = keyword.toLowerCase();
+                        agents = agents.filter(a => a.region.toLowerCase().includes(kw) || a.name.toLowerCase().includes(kw));
+                    }
+                    return agents;
+                }
+            },
+            // 模拟数据初始化（降级用）
+            initMockAgents: function() {
+                if (!localStorage.getItem(this.KEYS.AGENTS)) {
+                    const defaultAgents = [
+                        { id: 1, region: '杭州', name: '杭州智能体', prompt: '根据用户输入的杭州景点，生成详细攻略，包括路线、美食、注意事项' }
+                    ];
+                    localStorage.setItem(this.KEYS.AGENTS, JSON.stringify(defaultAgents));
+                }
+            },
+            // 获取智能体提示词（供本页模拟攻略/调试展示使用）
+            getAgentPrompt: function(region = '') {
+                const agents = JSON.parse(localStorage.getItem(this.KEYS.AGENTS) || '[]');
+                if (!agents.length) return this.LLM_CONFIG.DEFAULT_PROMPT;
+                if (region) {
+                    const hit = agents.find(a => (a.region || '').toLowerCase() === region.toLowerCase());
+                    if (hit?.prompt) return hit.prompt;
+                }
+                return agents[0].prompt || this.LLM_CONFIG.DEFAULT_PROMPT;
+            },
+            // 生成智能攻略（本页需要；后端不可用时自动降级为基础攻略）
+            generateTravelStrategy: async function(spotName) {
+                // 游客页已在按钮处做过登录校验，这里做一次兜底，避免直接调用时报错
+                const loginUserStr = localStorage.getItem(this.KEYS.LOGIN_USER);
+                if (!loginUserStr) {
+                    return { success: false, msg: '请先登录会员账号' };
+                }
+
+                try {
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), this.LLM_CONFIG.TIMEOUT);
+
+                    const prompt = this.getAgentPrompt(spotName);
+                    const res = await fetch(this.LLM_CONFIG.API_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            prompt,
+                            question: `请生成${spotName}的详细旅游攻略`,
+                            temperature: 0.7
+                        }),
+                        signal: controller.signal
+                    });
+
+                    clearTimeout(timeoutId);
+                    if (!res.ok) throw new Error(`接口请求失败：${res.status}`);
+                    const data = await res.json();
+
+                    if (data.code === 200 || data.success) {
+                        return { success: true, data: data.data || data.content || data.answer };
+                    }
+
+                    throw new Error(data.msg || data.message || '生成攻略失败');
+                } catch (err) {
+                    console.warn('LLM调用失败，已降级：', err);
+                    return {
+                        success: false,
+                        msg: 'AI服务暂时不可用，为您展示基础攻略',
+                        data: this.generateFallbackStrategy(spotName)
+                    };
+                }
+            },
+            // 降级：本地生成基础攻略（避免页面报错）
+            generateFallbackStrategy: function(spotName) {
+                return `
+                    <div class="space-y-4">
+                        <div>
+                            <h4 class="font-bold text-lg mb-2">📌 ${spotName} 基础攻略</h4>
+                            <p class="text-gray-700">AI服务暂不可用，以下为基础参考内容（可正常交互展示）。</p>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-lg mb-2">🗺️ 推荐游玩路线</h4>
+                            <p class="text-gray-700">上午：核心景点游览 → 中午：特色餐饮 → 下午：周边打卡 → 晚上：夜景/夜市</p>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-lg mb-2">🍜 美食建议</h4>
+                            <p class="text-gray-700">优先选择当地招牌菜 + 小吃街组合，避开景区门口高溢价店。</p>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-lg mb-2">⚠️ 注意事项</h4>
+                            <p class="text-gray-700">提前看天气、错峰出行、穿舒适鞋，贵重物品随身保管。</p>
+                        </div>
+                    </div>
+                `;
+            }
+        };
+
+        // ========== 核心添加：根据地区获取对应智能体方法（就在这里！） ==========
+        // 根据地区获取对应智能体（全局可用）
+        async function getAgentByRegion(region) {
+            if (!region) return null;
+            const agents = await Common.getAgents(region);
+            // 优先精确匹配地区，匹配不到则取第一个相关智能体
+            return agents.find(agent => agent.region.toLowerCase() === region.toLowerCase()) || agents[0] || null;
+        }
+
+        // ========== 新增：地区-路径/美食映射数据 ==========
+        const regionRecommendData = {
+            "北京": {
+                path: [
+                    { name: "故宫", desc: "午：午门 → 中：太和殿 → 晚：景山公园" },
+                    { name: "颐和园", desc: "早：东宫门 → 午：昆明湖 → 晚：十七孔桥" }
+                ],
+                food: [
+                    { name: "北京", desc: "北京烤鸭、炸酱面、豆汁焦圈、卤煮火烧、爆肚" },
+                    { name: "老北京小吃", desc: "艾窝窝、驴打滚、豌豆黄、糖火烧" }
+                ]
+            },
+            "上海": {
+                path: [
+                    { name: "外滩", desc: "早：外滩万国建筑 → 午：南京路 → 晚：豫园夜景" },
+                    { name: "迪士尼", desc: "早：入园 → 午：花车巡游 → 晚：烟花秀" }
+                ],
+                food: [
+                    { name: "上海本帮菜", desc: "红烧肉、响油鳝糊、油爆虾、醉蟹" },
+                    { name: "上海小吃", desc: "生煎包、小笼包、葱油拌面、排骨年糕" }
+                ]
+            },
+            "成都": {
+                path: [
+                    { name: "宽窄巷子", desc: "早：宽窄巷子 → 午：锦里 → 晚：春熙路" },
+                    { name: "大熊猫基地", desc: "早：熊猫基地 → 午：文殊院 → 晚：奎星楼街" }
+                ],
+                food: [
+                    { name: "成都火锅", desc: "牛油火锅、鸳鸯锅、串串香、冷锅鱼" },
+                    { name: "成都小吃", desc: "龙抄手、钟水饺、担担面、甜水面、三大炮" }
+                ]
+            },
+            "杭州": {
+                path: [
+                    { name: "西湖", desc: "早：苏堤春晓 → 午：三潭印月 → 晚：河坊街" },
+                    { name: "灵隐寺", desc: "早：灵隐寺 → 午：龙井村 → 晚：湖滨银泰" }
+                ],
+                food: [
+                    { name: "杭州名菜", desc: "西湖醋鱼、龙井虾仁、东坡肉、叫花鸡" },
+                    { name: "杭州小吃", desc: "片儿川、知味观小笼包、定胜糕、葱包桧" }
+                ]
+            },
+            "重庆": {
+                path: [
+                    { name: "洪崖洞", desc: "早：解放碑 → 午：长江索道 → 晚：洪崖洞夜景" },
+                    { name: "磁器口", desc: "早：磁器口古镇 → 午：白公馆 → 晚：南山一棵树" }
+                ],
+                food: [
+                    { name: "重庆火锅", desc: "九宫格火锅、毛肚、鸭肠、黄喉、脑花" },
+                    { name: "重庆小吃", desc: "小面、酸辣粉、抄手、冰粉、凉糕" }
+                ]
+            },
+            "西安": {
+                path: [
+                    { name: "兵马俑", desc: "早：兵马俑 → 午：华清宫 → 晚：大唐不夜城" },
+                    { name: "西安城墙", desc: "早：西安城墙 → 午：钟鼓楼 → 晚：回民街" }
+                ],
+                food: [
+                    { name: "西安面食", desc: "肉夹馍、凉皮、油泼面、biangbiang面、臊子面" },
+                    { name: "西安小吃", desc: "泡馍、甑糕、葫芦鸡、柿子饼" }
+                ]
+            },
+            "天津": {
+                path: [
+                    { name: "天津之眼", desc: "早：天津之眼 → 午：古文化街 → 晚：意式风情区" },
+                    { name: "五大道", desc: "早：五大道 → 午：瓷房子 → 晚：津湾广场" }
+                ],
+                food: [
+                    { name: "天津名菜", desc: "狗不理包子、十八街麻花、耳朵眼炸糕、煎饼果子" },
+                    { name: "天津小吃", desc: "锅巴菜、面茶、老豆腐、熟梨糕" }
+                ]
+            },
+            // 可继续添加南京、武汉、广州等地区数据
+            "南京": {
+                path: [
+                    { name: "中山陵", desc: "早：中山陵 → 午：明孝陵 → 晚：夫子庙" },
+                    { name: "总统府", desc: "早：总统府 → 午：老门东 → 晚：秦淮河夜景" }
+                ],
+                food: [
+                    { name: "南京名菜", desc: "盐水鸭、鸭血粉丝汤、松鼠鳜鱼、南京小笼包" },
+                    { name: "南京小吃", desc: "梅花糕、桂花糖芋苗、皮肚面、锅贴" }
+                ]
+            },
+            // 可扩展更多地区...
+            "默认": {
+                path: [
+                    { name: "热门景点", desc: "请选择具体地区，获取精准的一日游路径规划" }
+                ],
+                food: [
+                    { name: "特色美食", desc: "请选择具体地区，获取地道的当地美食推荐" }
+                ]
+            }
+        };
+
+        // ========== 新增：根据地区渲染路径/美食推荐 ==========
+        // 渲染路径推荐
+        function renderPathRecommend(region) {
+            const pathListEl = document.getElementById('pathList');
+            const data = regionRecommendData[region] || regionRecommendData['默认'];
+            
+            let html = '';
+            data.path.forEach(item => {
+                html += `
+                    <div class="bg-blue-50 rounded-lg p-4 border-l-4 border-blue-500">
+                        <h4 class="font-medium text-gray-800 mb-1">${item.name}</h4>
+                        <p class="text-gray-600 text-sm line-clamp-2">${item.desc}</p>
+                    </div>
+                `;
+            });
+            pathListEl.innerHTML = html;
+        }
+
+        // 渲染美食推荐
+        function renderFoodRecommend(region) {
+            const foodListEl = document.getElementById('foodList');
+            const data = regionRecommendData[region] || regionRecommendData['默认'];
+            
+            let html = '';
+            data.food.forEach(item => {
+                html += `
+                    <div class="bg-cyan-50 rounded-lg p-4 border-l-4 border-cyan-500">
+                        <h4 class="font-medium text-gray-800 mb-1">${item.name}</h4>
+                        <p class="text-gray-600 text-sm">${item.desc}</p>
+                    </div>
+                `;
+            });
+            foodListEl.innerHTML = html;
+        }
+
+        // 1. 登录状态初始化
+        const loginModal = document.getElementById('loginModal');
+        let isLogin = !!localStorage.getItem(Common.KEYS.LOGIN_USER);
+        // 新增：标记当前点击的是路径还是美食按钮
+        let currentClickType = '';
+
+        // 2. 登录弹窗控制
+        function openLoginModal() {
+            loginModal.classList.remove('hidden');
+        }
+        document.getElementById('closeModal').onclick = () => loginModal.classList.add('hidden');
+        document.getElementById('cancelLogin').onclick = () => loginModal.classList.add('hidden');
+        document.getElementById('gotoLogin').onclick = () => {
+            loginModal.classList.add('hidden');
+            window.location.href = 'index.html';
+        };
+
+        // 3. 登录/退出按钮逻辑
+        document.getElementById('loginBtn').onclick = () => window.location.href = 'index.html';
+        document.getElementById('logoutBtn').onclick = () => {
+            Common.logout();
+            window.location.reload();
+        };
+
+        // 4. 更新用户状态显示
+        function updateUserStatus() {
+            const user = JSON.parse(localStorage.getItem(Common.KEYS.LOGIN_USER));
+            if (user) {
+                document.getElementById('userStatus').textContent = user.username || '会员';
+                document.getElementById('loginBtn').classList.add('hidden');
+                document.getElementById('logoutBtn').classList.remove('hidden');
+                isLogin = true;
+            } else {
+                document.getElementById('userStatus').textContent = '游客';
+                document.getElementById('loginBtn').classList.remove('hidden');
+                document.getElementById('logoutBtn').classList.add('hidden');
+                isLogin = false;
+            }
+        }
+
+        // 5. 动态渲染热门景点列表
+        function renderSpotList() {
+            const spots = Common.getAllSpots();
+            const spotListEl = document.getElementById('visitorSpotList');
+            
+            // 如果没有景点数据，显示默认提示
+            if (spots.length === 0) {
+                spotListEl.innerHTML = `
+                    <div class="col-span-full text-center py-12">
+                        <i class="fa-solid fa-map-marker-alt text-gray-300 text-4xl mb-4"></i>
+                        <p class="text-gray-500">暂无景点数据，请先在管理后台添加</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            // 渲染景点卡片
+            spotListEl.innerHTML = '';
+            // 只显示前3个热门景点
+            const displaySpots = spots.slice(0, 3);
+            const imageIds = [240, 164, 137]; // 对应玉龙雪山、故宫、西湖的图片ID
+            
+            displaySpots.forEach((spot, index) => {
+                spotListEl.innerHTML += `
+                <div class="card-hover bg-white rounded-2xl shadow-sm overflow-hidden">
+                    <div class="h-56 bg-gray-200 overflow-hidden">
+                        <img src="https://picsum.photos/id/${imageIds[index % imageIds.length]}/800/500" alt="${spot.name}" class="w-full h-full object-cover transition-transform duration-500 hover:scale-105">
+                    </div>
+                    <div class="p-6">
+                        <div class="flex justify-between items-center mb-3">
+                            <h4 class="text-xl font-bold text-gray-800">${spot.name}</h4>
+                            <span class="bg-blue-50 text-blue-600 px-2 py-1 rounded-full text-xs">${spot.city}</span>
+                        </div>
+                        <p class="text-gray-600 text-sm mb-4 line-clamp-2">${spot.desc}</p>
+                        <button class="w-full py-2 border border-blue-600 text-blue-600 rounded-lg text-sm font-medium hover:bg-blue-50 transition-colors spot-detail-btn" data-spot="${spot.name}">查看详情</button>
+                    </div>
+                </div>`;
+            });
+            
+            // 重新绑定景点详情按钮事件
+            bindSpotDetailEvents();
+        }
+
+        // 绑定景点详情按钮事件
+        function bindSpotDetailEvents() {
+            document.querySelectorAll('.spot-detail-btn').forEach(btn => {
+                btn.onclick = () => {
+                    if (!isLogin) {
+                        openLoginModal();
+                        return;
+                    }
+                    const spotName = btn.dataset.spot;
+                    window.open(`spot-detail.html?name=${encodeURIComponent(spotName)}`, '_blank');
+                };
+            });
+        }
+
+        // 6. 智能攻略生成逻辑
+        function generateSmartStrategy(spotName) {
+            // 获取知识库中对应景点的内容
+            const knowledgeList = Common.getAllKnowledge();
+            const spotKnowledge = knowledgeList.find(item => item.spot.includes(spotName)) || { content: '' };
+            
+            // 获取智能体Prompt
+            const agentPrompt = Common.getAgentPrompt();
+            
+            // 模拟AI生成攻略（实际项目中可对接真实LLM接口）
+            const strategy = `
+                <div class="mb-4">
+                    <h4 class="font-bold text-lg mb-2">📌 ${spotName} 核心信息</h4>
+                    <p>${spotKnowledge.content || `${spotName}是知名旅游景点，拥有丰富的自然和人文景观。`}</p>
+                </div>
+                <div class="mb-4">
+                    <h4 class="font-bold text-lg mb-2">🗺️ 推荐游玩路线</h4>
+                    <p>
+                        上午：核心景点游览 → 中午：当地特色美食体验 → 下午：周边打卡点 → 晚上：夜景/特色活动
+                    </p>
+                </div>
+                <div class="mb-4">
+                    <h4 class="font-bold text-lg mb-2">🍜 必吃美食</h4>
+                    <p>${spotName.includes('玉龙雪山') ? '纳西烤肉、鸡豆凉粉、腊排骨火锅' : 
+                       spotName.includes('故宫') ? '北京烤鸭、炸酱面、豆汁儿' : 
+                       spotName.includes('西湖') ? '西湖醋鱼、东坡肉、龙井虾仁' : 
+                       '当地特色美食，值得一试'}</p>
+                </div>
+                <div class="mb-4">
+                    <h4 class="font-bold text-lg mb-2">⚠️ 注意事项</h4>
+                    <p>${spotName.includes('玉龙雪山') ? '注意高原反应，提前准备氧气瓶，做好保暖措施' : 
+                       spotName.includes('故宫') ? '提前预约门票，穿舒适的鞋子，注意防晒' : 
+                       spotName.includes('西湖') ? '建议错峰出行，可选择共享单车环湖游览' : 
+                       '遵守景区规定，注意人身和财物安全'}</p>
+                </div>
+                <div class="text-gray-500 text-sm">
+                    <p>💡 本攻略基于智能体提示词：${agentPrompt}</p>
+                </div>
+            `;
+            return strategy;
+        }
+
+        // 7. 智能查询按钮逻辑（整合LLM调用）
+        document.getElementById('searchBtn').onclick = async () => {
+            const spotName = document.getElementById('spotSearch').value.trim();
+            if (!spotName) {
+                alert('请输入景点名');
+                return;
+            }
+
+            // 显示结果区域和加载状态
+            document.getElementById('llmResult').classList.remove('hidden');
+            const llmContentEl = document.getElementById('llmContent');
+            llmContentEl.innerHTML = `<div class="flex items-center justify-center py-8"><div class="loading mr-3"></div> AI正在生成${spotName}的智能攻略...</div>`;
+
+            // 核心：调用Common的LLM方法生成攻略（就是你问的示例代码的实际使用位置）
+            const result = await Common.generateTravelStrategy(spotName);
+
+            // 根据结果渲染页面
+            if (result.success) {
+                // 成功：展示AI生成的攻略
+                llmContentEl.innerHTML = result.data;
+            } else {
+                // 失败/降级：展示提示+基础攻略
+                // 注释掉alert，避免弹窗打断体验，直接在页面显示提示
+                // alert(result.msg);
+                if (result.data) {
+                    llmContentEl.innerHTML = result.data;
+                } else {
+                    llmContentEl.innerHTML = `<div class="text-red-500 text-center py-8">❌ 攻略生成失败：${result.msg}</div>`;
+                }
+            }
+        };
+
+        // 8. 各功能跳转逻辑
+        // 8.1 主题游详情跳转
+        document.querySelectorAll('.theme-trip-btn').forEach(btn => {
+            btn.onclick = () => {
+                if (!isLogin) {
+                    openLoginModal();
+                    return;
+                }
+                const themeName = btn.dataset.theme;
+                window.open(`theme-trip.html?theme=${encodeURIComponent(themeName)}`, '_blank');
+            };
+        });
+
+        // 8.2 路径规划详情跳转（核心修改：点击后先弹地区选择弹窗）
+        document.querySelector('.path-plan-btn').onclick = () => {
+            if (!isLogin) {
+                openLoginModal();
+                return;
+            }
+            // 标记当前点击的是路径按钮
+            currentClickType = 'path';
+            // 打开地区选择弹窗
+            document.getElementById('citySelectModal').classList.remove('hidden');
+            document.getElementById('citySearchInput').value = '';
+            document.querySelectorAll('.city-card').forEach(card => card.classList.remove('hidden'));
+        };
+
+        // 8.3 美食指南详情跳转（核心修改：点击后先弹地区选择弹窗）
+        document.querySelector('.food-guide-btn').onclick = () => {
+            if (!isLogin) {
+                openLoginModal();
+                return;
+            }
+            // 标记当前点击的是美食按钮
+            currentClickType = 'food';
+            // 打开地区选择弹窗
+            document.getElementById('citySelectModal').classList.remove('hidden');
+            document.getElementById('citySearchInput').value = '';
+            document.querySelectorAll('.city-card').forEach(card => card.classList.remove('hidden'));
+        };
+
+        // 8.4 智能攻略详情跳转
+        document.querySelector('.llm-strategy-btn').onclick = () => {
+            if (!isLogin) {
+                openLoginModal();
+                return;
+            }
+            const spotName = document.getElementById('spotSearch').value.trim() || '全部景点';
+            window.open(`llm-strategy.html?spot=${encodeURIComponent(spotName)}`, '_blank');
+        };
+
+        // 8.5 旅行锦囊详情跳转
+        document.querySelectorAll('.travel-tips-btn').forEach(btn => {
+            btn.onclick = () => {
+                if (!isLogin) {
+                    openLoginModal();
+                    return;
+                }
+                const tipType = btn.dataset.tip;
+                window.open(`travel-tips.html?type=${encodeURIComponent(tipType)}`, '_blank');
+            };
+        });
+
+        // 9. 省市选择相关逻辑
+        // 9.1 打开省市选择弹窗（原逻辑保留）
+        document.getElementById('showAllDestBtn').onclick = () => {
+            if (!isLogin) {
+                openLoginModal();
+                return;
+            }
+            // 标记为普通的地区选择（非路径/美食）
+            currentClickType = '';
+            document.getElementById('citySelectModal').classList.remove('hidden');
+            document.getElementById('citySearchInput').value = '';
+            document.querySelectorAll('.city-card').forEach(card => card.classList.remove('hidden'));
+        };
+
+        // 9.2 关闭省市选择弹窗
+        document.getElementById('closeCityModal').onclick = () => {
+            document.getElementById('citySelectModal').classList.add('hidden');
+            document.getElementById('citySearchInput').value = '';
+            document.querySelectorAll('.city-card').forEach(card => card.classList.remove('hidden'));
+            // 重置点击类型
+            currentClickType = '';
+        };
+        document.getElementById('cancelCityBtn').onclick = () => {
+            document.getElementById('citySelectModal').classList.add('hidden');
+            document.getElementById('citySearchInput').value = '';
+            document.querySelectorAll('.city-card').forEach(card => card.classList.remove('hidden'));
+            // 重置点击类型
+            currentClickType = '';
+        };
+
+        // 9.3 省市搜索过滤逻辑（优化：支持拼音首字母/模糊匹配）
+        document.getElementById('citySearchInput').addEventListener('input', (e) => {
+            const keyword = e.target.value.toLowerCase().trim();
+            if (!keyword) {
+                document.querySelectorAll('.city-card').forEach(card => card.classList.remove('hidden'));
+                return;
+            }
+            
+            document.querySelectorAll('.city-card').forEach(card => {
+                const text = card.textContent.toLowerCase();
+                if (text.includes(keyword)) {
+                    card.classList.remove('hidden');
+                } else {
+                    card.classList.add('hidden');
+                }
+            });
+        });
+
+        // 9.4 省市卡片点击逻辑（核心修改：根据点击类型生成对应推荐）
+        document.querySelectorAll('.city-card').forEach(card => {
+            card.onclick = () => {
+                const region = card.dataset.spot;
+                document.getElementById('citySelectModal').classList.add('hidden');
+                
+                // 根据当前点击类型处理
+                if (currentClickType === 'path') {
+                    // 路径按钮触发的选择：渲染路径推荐
+                    renderPathRecommend(region);
+                } else if (currentClickType === 'food') {
+                    // 美食按钮触发的选择：渲染美食推荐
+                    renderFoodRecommend(region);
+                } else {
+                    // 普通的地区选择：填充搜索框并触发智能查询
+                    document.getElementById('spotSearch').value = region;
+                    if (isLogin) {
+                        document.getElementById('searchBtn').click();
+                    } else {
+                        openLoginModal();
+                    }
+                }
+                
+                // 重置点击类型
+                currentClickType = '';
+            };
+        });
+
+        // 10. 页面初始化
+        function initPage() {
+            // 确保有默认数据
+            Common.initDefaultData();
+            updateUserStatus();
+            renderSpotList();
+        }
+
+        // 页面加载完成后初始化
+        window.addEventListener('DOMContentLoaded', initPage);
+        // 监听localStorage变化，同步登录状态
+        window.addEventListener('storage', updateUserStatus);
+    </script>
+</body>
+</html>

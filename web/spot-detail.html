@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>【玉龙雪山】- 景点详情 - 智享旅游</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            background: #F5F7FA;
+            font-family: 'PingFang SC', sans-serif;
+            margin: 0; /* 新增：清除默认边距 */
+            padding: 0; /* 新增：清除默认边距 */
+        }
+        /* 沉浸式大图轮播 */
+        .banner-slider {
+            height: 50vh;
+            position: relative;
+            overflow: hidden;
+        }
+        .banner-slide {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+        }
+        .banner-slide.active {
+            opacity: 1;
+        }
+        .banner-slide img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover; /* 修复：完整的object-fit属性 */
+        }
+        .banner-dots {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 8px;
+        }
+        .banner-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.5);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .banner-dot.active {
+            background: #165DFF;
+            width: 24px;
+            border-radius: 6px;
+        }
+        /* 评分星星 */
+        .star-rating {
+            color: #FFAA33;
+        }
+        /* 卡片样式 */
+        .detail-card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(22, 93, 255, 0.08);
+            padding: 30px;
+            margin-top: -40px;
+            position: relative;
+            z-index: 10;
+            max-width: 1200px;
+            margin-left: auto;
+            margin-right: auto;
+            box-sizing: border-box; /* 新增：盒模型兼容 */
+        }
+        /* 修复毛玻璃兼容性 */
+        .backdrop-blur-fallback {
+            background: rgba(255, 255, 255, 0.9); /* 降级背景 */
+        }
+        @supports (backdrop-filter: blur(8px)) {
+            .backdrop-blur-fallback {
+                background: rgba(255, 255, 255, 0.8);
+                backdrop-filter: blur(8px);
+                -webkit-backdrop-filter: blur(8px); /* webkit前缀兼容 */
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 返回按钮（修复毛玻璃兼容） -->
+    <div class="fixed top-4 left-4 z-20">
+        <button onclick="window.close()" class="px-4 py-2 backdrop-blur-fallback rounded-lg shadow-md text-gray-800 hover:bg-white transition-all">
+            <i class="fa-solid fa-arrow-left mr-2"></i>返回
+        </button>
+    </div>
+
+    <!-- 沉浸式轮播banner -->
+    <div class="banner-slider">
+        <div class="banner-slide active">
+            <img src="https://picsum.photos/id/240/1920/1080" alt="玉龙雪山-冰川公园">
+        </div>
+        <div class="banner-slide">
+            <img src="https://picsum.photos/id/241/1920/1080" alt="玉龙雪山-蓝月谷">
+        </div>
+        <div class="banner-slide">
+            <img src="https://picsum.photos/id/242/1920/1080" alt="玉龙雪山-云杉坪">
+        </div>
+        <div class="banner-dots">
+            <div class="banner-dot active" data-index="0"></div>
+            <div class="banner-dot" data-index="1"></div>
+            <div class="banner-dot" data-index="2"></div>
+        </div>
+    </div>
+
+    <!-- 详情卡片 -->
+    <div class="detail-card">
+        <div class="flex flex-col md:flex-row justify-between mb-8">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-800 mb-2">玉龙雪山</h1>
+                <div class="flex items-center gap-4 mb-4 flex-wrap"> <!-- 新增：适配小屏换行 -->
+                    <span class="bg-blue-50 text-blue-600 px-3 py-1 rounded-full text-sm">云南丽江</span>
+                    <div class="flex items-center star-rating">
+                        <i class="fa-solid fa-star"></i>
+                        <i class="fa-solid fa-star"></i>
+                        <i class="fa-solid fa-star"></i>
+                        <i class="fa-solid fa-star"></i>
+                        <i class="fa-solid fa-star-half-stroke"></i>
+                        <span class="text-gray-600 ml-2">4.8分</span>
+                    </div>
+                    <span class="text-gray-500 text-sm"><i class="fa-solid fa-eye mr-1"></i>12.5万浏览</span>
+                </div>
+            </div>
+            <div class="flex gap-3 mt-4 md:mt-0">
+                <button class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                    <i class="fa-solid fa-bookmark mr-1"></i>收藏
+                </button>
+                <button class="px-4 py-2 border border-blue-600 text-blue-600 rounded-lg hover:bg-blue-50 transition-colors">
+                    <i class="fa-solid fa-share-alt mr-1"></i>分享
+                </button>
+            </div>
+        </div>
+
+        <!-- 景点介绍 -->
+        <div class="border-t border-gray-100 pt-6 mb-8">
+            <h3 class="text-xl font-bold text-gray-800 mb-4">景点介绍</h3>
+            <p class="text-gray-700 leading-relaxed">
+                玉龙雪山为云南省丽江市境内雪山群，地处东经100°4′2″-100°16′30″、北纬27°3′2″~27°18′57″之间，在丽江北面约15千米处，全长75千米，是北半球最近赤道终年积雪的山脉，隔江西与中甸雪山、东与绵绵山相并列，北自三江口，向南延伸到北纬27°，如扇面向古城展开。全山的13座山峰由南向北纵向排列，主峰扇子陡最高处海拔5596米，终年积雪，雪线高度介于4800~5000米之间。发育有亚欧大陆距离赤道最近的温带海洋性冰川。
+            </p>
+        </div>
+
+        <!-- 游玩攻略 -->
+        <div class="border-t border-gray-100 pt-6 mb-8">
+            <h3 class="text-xl font-bold text-gray-800 mb-4">游玩攻略</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-blue-50 rounded-lg p-4">
+                    <h4 class="font-medium text-gray-800 mb-2"><i class="fa-solid fa-clock text-blue-600 mr-2"></i>最佳游玩时间</h4>
+                    <p class="text-gray-700 text-sm">4-5月和9-10月，天气晴朗，能见度高，雪景最美</p>
+                </div>
+                <div class="bg-blue-50 rounded-lg p-4">
+                    <h4 class="font-medium text-gray-800 mb-2"><i class="fa-solid fa-person-hiking text-blue-600 mr-2"></i>游玩时长</h4>
+                    <p class="text-gray-700 text-sm">建议全天（6-8小时），包含冰川公园、蓝月谷等景点</p>
+                </div>
+                <div class="bg-blue-50 rounded-lg p-4">
+                    <h4 class="font-medium text-gray-800 mb-2"><i class="fa-solid fa-dollar-sign text-blue-600 mr-2"></i>门票信息</h4>
+                    <p class="text-gray-700 text-sm">进山费100元，大索道140元，环保车20元</p>
+                </div>
+                <div class="bg-blue-50 rounded-lg p-4">
+                    <h4 class="font-medium text-gray-800 mb-2"><i class="fa-solid fa-triangle-exclamation text-blue-600 mr-2"></i>注意事项</h4>
+                    <p class="text-gray-700 text-sm">高海拔地区注意防高原反应，提前准备氧气瓶，做好防晒</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 所有JS逻辑包裹在window.onload中，确保DOM加载完成
+        window.onload = () => {
+            // 轮播逻辑
+            const slides = document.querySelectorAll('.banner-slide');
+            const dots = document.querySelectorAll('.banner-dot');
+            let currentIndex = 0;
+
+            // 防错处理：检查元素是否存在
+            if (!slides.length || !dots.length) {
+                console.warn("轮播元素未找到，请检查DOM结构");
+                return;
+            }
+
+            function changeSlide(index) {
+                slides.forEach(slide => slide.classList.remove('active'));
+                dots.forEach(dot => dot.classList.remove('active'));
+                slides[index].classList.add('active');
+                dots[index].classList.add('active');
+                currentIndex = index;
+            }
+
+            // 点击圆点切换
+            dots.forEach((dot, index) => {
+                dot.addEventListener('click', () => changeSlide(index));
+            });
+
+            // 自动轮播
+            setInterval(() => {
+                currentIndex = (currentIndex + 1) % slides.length;
+                changeSlide(currentIndex);
+            }, 5000);
+
+            // 获取URL参数（动态加载不同景点）
+            function getUrlParam(name) {
+                const params = new URLSearchParams(window.location.search);
+                return params.get(name);
+            }
+
+            // 页面加载时根据参数更新内容
+            const spotName = getUrlParam('name');
+            if (spotName && spotName !== '玉龙雪山') {
+                const titleEl = document.querySelector('h1');
+                if (titleEl) { // 防错：检查元素是否存在
+                    titleEl.textContent = spotName;
+                }
+                // 可根据不同景点加载不同内容
+            }
+        };
+    </script>
+</body>
+</html>

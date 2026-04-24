@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>旅行实用锦囊 - 智享旅游</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #F5F7FA 0%, #EEF2FF 100%);
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            min-height: 100vh;
+        }
+        /* 渐变文字 */
+        .gradient-text {
+            background: linear-gradient(90deg, #165DFF, #36CFC9);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        /* 卡片悬停效果 */
+        .section-card {
+            transition: all 0.3s ease;
+        }
+        .section-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 30px rgba(22, 93, 255, 0.12);
+        }
+        /* 标题图标样式 */
+        .title-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .icon-blue {
+            background: #E6F7FF;
+            color: #165DFF;
+        }
+        .icon-cyan {
+            background: #E6FFFB;
+            color: #0FC6C2;
+        }
+        .icon-orange {
+            background: #FFF7E6;
+            color: #FA8C16;
+        }
+        /* 内容区块样式 */
+        .content-block {
+            border-left: 3px solid;
+            padding-left: 16px;
+            margin-bottom: 24px;
+        }
+        .block-blue {
+            border-left-color: #165DFF;
+            background: linear-gradient(90deg, #F0F7FF 0%, #ffffff 100%);
+        }
+        .block-cyan {
+            border-left-color: #0FC6C2;
+            background: linear-gradient(90deg, #F0FCFB 0%, #ffffff 100%);
+        }
+        .block-orange {
+            border-left-color: #FA8C16;
+            background: linear-gradient(90deg, #FFF9F0 0%, #ffffff 100%);
+        }
+        /* 返回按钮美化 */
+        .back-btn {
+            background: white;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+            transition: all 0.2s ease;
+        }
+        .back-btn:hover {
+            background: #F5F7FA;
+            transform: translateX(-2px);
+        }
+    </style>
+</head>
+<body>
+    <div class="max-w-6xl mx-auto px-4 py-12 md:py-16">
+        <!-- 顶部导航栏 -->
+        <div class="flex items-center justify-between mb-10">
+            <div class="flex items-center gap-3">
+                <i class="fa-solid fa-mountain-sun text-blue-600 text-3xl"></i>
+                <span class="text-2xl font-bold gradient-text">智享旅游</span>
+            </div>
+            <button class="back-btn px-5 py-2.5 rounded-xl text-gray-700 flex items-center" onclick="window.close()">
+                <i class="fa-solid fa-arrow-left mr-2"></i>返回首页
+            </button>
+        </div>
+
+        <!-- 详情卡片 -->
+        <div class="bg-white rounded-3xl shadow-xl overflow-hidden">
+            <!-- 卡片头部 -->
+            <div class="p-8 md:p-12 border-b border-gray-100">
+                <div id="tipHeader" class="flex items-center gap-4 mb-6">
+                    <!-- 图标会在JS中动态设置 -->
+                    <div class="title-icon icon-blue">
+                        <i class="fa-solid fa-globe text-xl"></i>
+                    </div>
+                    <h1 id="tipTitle" class="text-3xl md:text-4xl font-bold text-gray-800">旅行实用锦囊</h1>
+                </div>
+                <p class="text-gray-500 text-lg">
+                    专业的旅行准备指南，让你的出行更省心、更安心
+                </p>
+            </div>
+
+            <!-- 内容区域 -->
+            <div class="p-8 md:p-12">
+                <div id="tipContent" class="space-y-8 text-gray-700">
+                    <div class="flex items-center justify-center py-12">
+                        <div class="loading mr-3"></div>
+                        <span class="text-gray-500">正在加载锦囊数据...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 加载动画
+        const loadingHTML = `
+            <div class="flex items-center justify-center py-12">
+                <div class="inline-block w-6 h-6 border-3 border-blue-200 border-t-blue-600 rounded-full animate-spin mr-3"></div>
+                <span class="text-gray-500">正在加载锦囊数据...</span>
+            </div>
+        `;
+
+        // 获取URL参数
+        function getUrlParam(name) {
+            const params = new URLSearchParams(window.location.search);
+            return params.get(name);
+        }
+
+        // 格式化Markdown内容为HTML
+        function formatMarkdownToHtml(content) {
+            return content
+                .replace(/^# (.*$)/gm, '<h2 class="text-2xl font-bold text-gray-800 mb-6">$1</h2>')
+                .replace(/^## (.*$)/gm, '<h3 class="text-xl font-semibold text-gray-800 mb-4">$1</h3>')
+                .replace(/^### (.*$)/gm, '<h4 class="text-lg font-medium text-gray-800 mb-3">$1</h4>')
+                .replace(/- (.*$)/gm, '<li class="ml-6 mb-2 list-disc">$1</li>')
+                .replace(/<li>/g, '<ul class="mb-4">')
+                .replace(/<\/li>/g, '</ul>')
+                .replace(/<\/ul>\s*<ul class="mb-4">/g, '');
+        }
+
+        // 加载锦囊详情
+        async function loadTravelTipsDetail() {
+            const tipType = getUrlParam('type');
+            const tipContentEl = document.getElementById('tipContent');
+            const tipHeaderEl = document.getElementById('tipHeader');
+
+            if (!tipType) {
+                document.getElementById('tipTitle').textContent = '参数错误';
+                tipContentEl.innerHTML = '<p class="text-red-500">未找到指定锦囊类型，请返回首页重试</p>';
+                return;
+            }
+
+            try {
+                // 显示加载状态
+                tipContentEl.innerHTML = loadingHTML;
+
+                // 模拟数据（后续可替换为真实接口请求）
+                const mockData = {
+                    code: 0,
+                    data: {
+                        type: tipType,
+                        content: tipType === '证件办理' ? `
+# 证件办理锦囊
+
+## 一、身份证
+- 有效期：16周岁以下5年，16-25周岁10年，26-45周岁20年，46周岁以上长期有效
+- 补办：携带户口本到户籍所在地派出所办理，加急可7天领取
+- 注意：出行前务必检查有效期，过期证件无法乘坐飞机、高铁
+
+## 二、护照
+- 办理：携带身份证、户口本到出入境管理局办理，费用约120元
+- 有效期：成人10年，未成年人5年
+- 注意：护照有效期不足6个月可能无法入境部分国家，建议提前更新
+
+## 三、签证
+- 类型：旅游签、商务签、探亲签等，根据出行目的选择
+- 办理：部分国家支持落地签或电子签，部分需提前到使馆办理
+- 注意：提前了解目的地签证政策，避免耽误行程
+` : tipType === '行李清单' ? `
+# 行李清单锦囊
+
+## 一、按季节分类
+### 春季（3-5月）
+- 衣物：薄外套、长袖T恤、牛仔裤、舒适运动鞋
+- 用品：雨伞、防晒霜、保湿面膜
+
+### 夏季（6-8月）
+- 衣物：短袖、短裤、连衣裙、凉鞋
+- 用品：太阳镜、遮阳帽、防晒霜、防蚊液、便携风扇
+
+### 秋季（9-11月）
+- 衣物：长袖T恤、薄毛衣、外套、长裤
+- 用品：保湿霜、护手霜、雨伞
+
+### 冬季（12-2月）
+- 衣物：羽绒服、毛衣、保暖内衣、围巾、帽子、手套
+- 用品：暖宝宝、保温杯、防冻霜
+
+## 二、按目的地分类
+### 高原地区（如玉龙雪山）
+- 额外携带：氧气瓶、保暖衣物、防晒用品、常用药品
+- 注意：避免剧烈运动，慢慢适应海拔
+
+### 海边地区
+- 额外携带：泳衣、沙滩鞋、防晒衣、防水袋、墨镜
+- 注意：做好防晒，避免晒伤
+
+### 城市旅行
+- 额外携带：舒适鞋子、便携充电宝、交通卡
+- 注意：轻装上阵，避免负重过多
+` : `
+# 安全贴士锦囊
+
+## 一、防骗指南
+- 警惕街头拉客：火车站、景区门口的拉客人员多为黑车或黑导游，切勿轻信
+- 低价陷阱：过低的旅游套餐可能存在强制消费，选择正规平台预订
+- 财物安全：贵重物品随身携带，不要轻易相信陌生人
+
+## 二、防盗技巧
+- 背包：将背包背在胸前，避免背在身后
+- 钱包：放在内侧口袋，不要放在后裤兜
+- 公共场所：餐厅、车站等公共场所，不要将手机、钱包放在桌面或视线外
+
+## 三、应急处理
+- 紧急电话：中国境内110（报警）、120（急救）、119（火警）
+- 境外紧急电话：了解目的地国家紧急电话，如美国911、欧洲112
+- 保险：建议购买旅游保险，涵盖意外、医疗等保障
+
+## 四、出行安全
+- 交通：选择正规交通工具，不坐黑车
+- 住宿：选择正规酒店/民宿，锁好门窗，注意防火
+- 自然景区：遵守景区规定，不擅自进入未开发区域，注意天气变化
+`
+                    }
+                };
+
+                // 动态设置标题图标和样式
+                let iconClass = 'icon-blue';
+                let blockClass = 'block-blue';
+                let icon = 'fa-globe';
+                if (tipType === '行李清单') {
+                    iconClass = 'icon-cyan';
+                    blockClass = 'block-cyan';
+                    icon = 'fa-suitcase';
+                } else if (tipType === '安全贴士') {
+                    iconClass = 'icon-orange';
+                    blockClass = 'block-orange';
+                    icon = 'fa-shield-halved';
+                }
+
+                // 渲染头部图标
+                tipHeaderEl.innerHTML = `
+                    <div class="title-icon ${iconClass}">
+                        <i class="fa-solid ${icon} text-xl"></i>
+                    </div>
+                    <h1 id="tipTitle" class="text-3xl md:text-4xl font-bold text-gray-800">${tipType} 锦囊</h1>
+                `;
+
+                // 格式化并渲染内容
+                const formattedContent = formatMarkdownToHtml(mockData.data.content);
+                tipContentEl.innerHTML = `
+                    <div class="content-block ${blockClass} p-6 rounded-xl">
+                        ${formattedContent}
+                    </div>
+                `;
+
+            } catch (error) {
+                console.error('加载锦囊失败：', error);
+                tipContentEl.innerHTML = '<p class="text-red-500">加载失败，请刷新页面重试</p>';
+            }
+        }
+
+        // 页面加载时执行
+        window.onload = loadTravelTipsDetail;
+    </script>
+</body>
+</html>

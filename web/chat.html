@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智享旅游 - 数字人对话</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            background: #F8FAFC;
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        }
+        .chat-container {
+            height: calc(100vh - 80px);
+        }
+        .agent-item.active {
+            background: linear-gradient(90deg, rgba(22, 93, 255, 0.1) 0%, rgba(54, 207, 201, 0.05) 100%);
+            border-left: 4px solid #165DFF;
+        }
+        .message-bubble {
+            max-width: 80%;
+            word-wrap: break-word;
+        }
+        .user-message {
+            background: linear-gradient(135deg, #165DFF 0%, #36CFC9 100%);
+            color: white;
+            border-radius: 18px 18px 4px 18px;
+            margin-left: auto;
+        }
+        .agent-message {
+            background: white;
+            color: #1F2937;
+            border-radius: 18px 18px 18px 4px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            margin-right: auto;
+        }
+        .transfer-suggestion {
+            background: #FEF3C7;
+            border-left: 4px solid #F59E0B;
+            border-radius: 12px;
+        }
+        .typing-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #9CA3AF;
+            margin-right: 4px;
+            animation: typing 1.4s infinite ease-in-out;
+        }
+        .typing-indicator:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+        .typing-indicator:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-8px); }
+        }
+        .scrollbar-thin {
+            scrollbar-width: thin;
+            scrollbar-color: #CBD5E1 #F1F5F9;
+        }
+        .scrollbar-thin::-webkit-scrollbar {
+            width: 6px;
+        }
+        .scrollbar-thin::-webkit-scrollbar-track {
+            background: #F1F5F9;
+        }
+        .scrollbar-thin::-webkit-scrollbar-thumb {
+            background-color: #CBD5E1;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <!-- 导航栏 -->
+    <header class="sticky top-0 bg-white shadow-sm z-50">
+        <div class="max-w-7xl mx-auto px-4 md:px-8 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center">
+                    <a href="visitor.html" class="text-blue-600 hover:text-blue-800 mr-4">
+                        <i class="fa-solid fa-arrow-left"></i>
+                    </a>
+                    <i class="fa-solid fa-comments text-blue-600 text-2xl mr-3"></i>
+                    <h1 class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-cyan-400">数字人对话</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div id="currentAgentInfo" class="hidden md:flex items-center bg-blue-50 rounded-full px-4 py-2">
+                        <div class="w-8 h-8 rounded-full bg-gradient-to-r from-blue-500 to-cyan-400 flex items-center justify-center text-white font-bold mr-2" id="agentAvatar">京</div>
+                        <div>
+                            <div class="text-sm font-medium text-gray-800" id="agentName">京格格</div>
+                            <div class="text-xs text-gray-500" id="agentCity">北京</div>
+                        </div>
+                    </div>
+                    <button id="toggleSidebar" class="md:hidden text-gray-600 hover:text-gray-800">
+                        <i class="fa-solid fa-bars text-xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主内容区 -->
+    <div class="max-w-7xl mx-auto px-4 md:px-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 chat-container py-6">
+            <!-- 左侧：智能体列表 (桌面端显示) -->
+            <div class="lg:col-span-3 hidden lg:block">
+                <div class="bg-white rounded-2xl shadow-sm h-full flex flex-col">
+                    <div class="p-6 border-b border-gray-100">
+                        <h3 class="text-lg font-bold text-gray-800 mb-4">数字人导游</h3>
+                        <div class="relative">
+                            <i class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                            <input type="text" id="agentSearch" placeholder="搜索城市或导游..." class="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+                    <div id="agentList" class="flex-1 overflow-y-auto scrollbar-thin p-2">
+                        <!-- 智能体列表动态加载 -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- 中部：聊天区域 -->
+            <div class="lg:col-span-6 flex flex-col">
+                <div class="bg-white rounded-2xl shadow-sm flex-1 flex flex-col">
+                    <!-- 聊天头部 -->
+                    <div class="p-6 border-b border-gray-100">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center">
+                                <div class="w-12 h-12 rounded-full bg-gradient-to-r from-blue-500 to-cyan-400 flex items-center justify-center text-white font-bold text-xl mr-4" id="chatAgentAvatar">京</div>
+                                <div>
+                                    <h2 class="text-xl font-bold text-gray-800" id="chatAgentName">京格格</h2>
+                                    <p class="text-gray-500 text-sm" id="chatAgentRole">故宫讲解员 · 北京</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <button id="voiceToggle" class="w-10 h-10 rounded-full bg-blue-50 text-blue-600 hover:bg-blue-100 flex items-center justify-center transition-colors" title="语音开关">
+                                    <i class="fa-solid fa-volume-high"></i>
+                                </button>
+                                <button id="clearChat" class="w-10 h-10 rounded-full bg-gray-50 text-gray-600 hover:bg-gray-100 flex items-center justify-center transition-colors" title="清空对话">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 聊天消息区域 -->
+                    <div id="chatMessages" class="flex-1 overflow-y-auto scrollbar-thin p-6 space-y-6">
+                        <!-- 欢迎消息 -->
+                        <div class="text-center py-8">
+                            <div class="w-20 h-20 rounded-full bg-gradient-to-r from-blue-100 to-cyan-100 flex items-center justify-center mx-auto mb-4">
+                                <i class="fa-solid fa-robot text-blue-600 text-3xl"></i>
+                            </div>
+                            <h3 class="text-xl font-bold text-gray-800 mb-2">选择一位数字人导游开始对话</h3>
+                            <p class="text-gray-500">左侧选择城市导游，开始智能旅游咨询</p>
+                        </div>
+                    </div>
+
+                    <!-- 转接建议卡片 (隐藏) -->
+                    <div id="transferSuggestion" class="mx-6 mb-4 p-4 transfer-suggestion hidden">
+                        <div class="flex items-start">
+                            <i class="fa-solid fa-arrow-right-arrow-left text-amber-600 mt-1 mr-3"></i>
+                            <div class="flex-1">
+                                <h4 class="font-medium text-gray-800 mb-1" id="transferTitle">转接建议</h4>
+                                <p class="text-gray-700 text-sm mb-3" id="transferMessage">您提到了其他城市，需要转接给对应的导游吗？</p>
+                                <div class="flex space-x-3">
+                                    <button id="confirmTransfer" class="px-4 py-2 bg-amber-600 text-white rounded-lg text-sm font-medium hover:bg-amber-700 transition-colors">确认转接</button>
+                                    <button id="declineTransfer" class="px-4 py-2 border border-gray-300 text-gray-600 rounded-lg text-sm font-medium hover:bg-gray-50 transition-colors">暂不转接</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 输入区域 -->
+                    <div class="p-6 border-t border-gray-100">
+                        <div class="flex space-x-3">
+                            <div class="flex-1 relative">
+                                <textarea id="messageInput" rows="1" placeholder="输入您的问题..." class="w-full border border-gray-300 rounded-xl px-4 py-3 pr-12 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none" style="min-height: 48px; max-height: 120px;"></textarea>
+                                <button id="sendMessage" class="absolute right-3 bottom-3 w-10 h-10 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center">
+                                    <i class="fa-solid fa-paper-plane"></i>
+                                </button>
+                            </div>
+                            <button id="quickQuestions" class="w-12 h-12 bg-gray-100 text-gray-600 rounded-xl hover:bg-gray-200 transition-colors flex items-center justify-center">
+                                <i class="fa-solid fa-lightbulb"></i>
+                            </button>
+                        </div>
+                        <div class="mt-3 flex flex-wrap gap-2 hidden" id="quickSuggestions">
+                            <!-- 快捷问题动态加载 -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧：会话信息 (桌面端显示) -->
+            <div class="lg:col-span-3 hidden lg:block">
+                <div class="bg-white rounded-2xl shadow-sm h-full flex flex-col">
+                    <div class="p-6 border-b border-gray-100">
+                        <h3 class="text-lg font-bold text-gray-800 mb-4">会话信息</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="text-sm text-gray-500">当前会话ID</label>
+                                <p class="text-sm font-medium text-gray-800 break-all" id="sessionId">default</p>
+                            </div>
+                            <div>
+                                <label class="text-sm text-gray-500">对话历史</label>
+                                <p class="text-sm font-medium text-gray-800" id="messageCount">0 条消息</p>
+                            </div>
+                            <div>
+                                <label class="text-sm text-gray-500">语音状态</label>
+                                <p class="text-sm font-medium text-gray-800" id="voiceStatus">已启用</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-6 border-b border-gray-100">
+                        <h4 class="font-medium text-gray-800 mb-3">当前导游专长</h4>
+                        <div class="flex flex-wrap gap-2" id="agentSpecialties">
+                            <span class="px-3 py-1 bg-blue-50 text-blue-600 rounded-full text-xs">皇家文化</span>
+                            <span class="px-3 py-1 bg-blue-50 text-blue-600 rounded-full text-xs">胡同风情</span>
+                            <span class="px-3 py-1 bg-blue-50 text-blue-600 rounded-full text-xs">北京美食</span>
+                        </div>
+                    </div>
+                    <div class="p-6 flex-1">
+                        <h4 class="font-medium text-gray-800 mb-3">对话记录</h4>
+                        <div id="conversationHistory" class="space-y-2 text-sm">
+                            <!-- 历史记录简要显示 -->
+                            <p class="text-gray-500 text-center py-4">暂无历史记录</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 移动端侧边栏 (隐藏) -->
+    <div id="mobileSidebar" class="fixed inset-0 bg-black/50 z-50 hidden lg:hidden">
+        <div class="absolute left-0 top-0 bottom-0 w-80 bg-white shadow-xl">
+            <div class="p-6 border-b border-gray-100">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-lg font-bold text-gray-800">数字人导游</h3>
+                    <button id="closeMobileSidebar" class="text-gray-400 hover:text-gray-600">
+                        <i class="fa-solid fa-xmark text-xl"></i>
+                    </button>
+                </div>
+                <div class="relative mt-4">
+                    <i class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                    <input type="text" placeholder="搜索城市或导游..." class="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+            </div>
+            <div id="mobileAgentList" class="overflow-y-auto h-full p-2">
+                <!-- 移动端智能体列表 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 快捷问题弹窗 -->
+    <div id="quickQuestionsModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-2xl w-full max-w-md p-8 shadow-2xl">
+            <h3 class="text-xl font-bold text-gray-800 mb-6">快捷问题</h3>
+            <div id="quickQuestionsList" class="space-y-3">
+                <!-- 动态生成快捷问题 -->
+            </div>
+            <div class="mt-8 flex justify-end">
+                <button id="closeQuickQuestions" class="px-6 py-2 border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50 transition-colors">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 语音服务 -->
+    <script src="voice.js"></script>
+
+    <script>
+        // 配置
+        const CONFIG = {
+            API_BASE: 'http://localhost:8080',
+            DEFAULT_AGENT: 'agent_beijing',
+            SESSION_PREFIX: 'chat_session_'
+        };
+
+        // 应用状态
+        const AppState = {
+            currentAgentId: CONFIG.DEFAULT_AGENT,
+            currentSessionId: CONFIG.SESSION_PREFIX + Date.now(),
+            messages: [],
+            agents: [],
+            isVoiceEnabled: true,
+            transferSuggestion: null, // 当前转接建议 {city, agentId, message}
+            isLoading: false
+        };
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', async () => {
+            console.log('DOM加载完成，开始初始化...');
+            try {
+                await initAgents();
+
+                // 初始化语音服务状态
+                if (typeof VoiceService !== 'undefined') {
+                    // 从语音服务获取当前状态
+                    AppState.isVoiceEnabled = VoiceService.isEnabled();
+
+                    // 更新UI显示
+                    const voiceStatusEl = document.getElementById('voiceStatus');
+                    const voiceToggleBtn = document.getElementById('voiceToggle');
+
+                    if (voiceStatusEl) {
+                        voiceStatusEl.textContent = AppState.isVoiceEnabled ? '已启用' : '已禁用';
+                    }
+
+                    if (voiceToggleBtn) {
+                        voiceToggleBtn.innerHTML = AppState.isVoiceEnabled ?
+                            '<i class="fa-solid fa-volume-high"></i>' : '<i class="fa-solid fa-volume-mute"></i>';
+                    }
+
+                    console.log(`语音服务初始化完成，状态: ${AppState.isVoiceEnabled ? '已启用' : '已禁用'}`);
+                } else {
+                    console.warn('语音服务模块未加载，使用默认状态');
+                }
+
+                initEventListeners();
+                updateUI();
+
+                // 确保会话ID更新
+                const sessionIdEl = document.getElementById('sessionId');
+                if (sessionIdEl && sessionIdEl.textContent === 'default') {
+                    sessionIdEl.textContent = AppState.currentSessionId;
+                    console.log('会话ID强制更新完成');
+                }
+            } catch (error) {
+                console.error('初始化过程中出错:', error);
+            }
+        });
+
+        // 初始化智能体列表
+        async function initAgents() {
+            try {
+                const response = await fetch(`${CONFIG.API_BASE}/agents`);
+                const data = await response.json();
+
+                if (data.success) {
+                    AppState.agents = data.agents;
+                    renderAgentList();
+                    // 默认选择第一个智能体
+                    if (AppState.agents.length > 0) {
+                        selectAgent(AppState.agents[0].agent_id);
+                    }
+                } else {
+                    console.error('获取智能体列表失败:', data.msg);
+                    loadFallbackAgents();
+                }
+            } catch (error) {
+                console.error('获取智能体列表异常:', error);
+                loadFallbackAgents();
+            }
+        }
+
+        // 降级：加载本地智能体数据
+        function loadFallbackAgents() {
+            AppState.agents = [
+                { agent_id: 'agent_beijing', city: '北京', city_name: '北京', name: '京格格', role: '故宫讲解员', greeting: '呦，您来啦！本格格给您请安了，今儿个想逛逛哪儿啊？', specialties: ['皇家文化', '胡同风情', '北京美食'] },
+                { agent_id: 'agent_xian', city: '西安', city_name: '西安', name: '秦大叔', role: '兵马俑将军', greeting: '俺是秦将军！来咱大秦故都，想了解啥尽管问！', specialties: ['秦汉历史', '兵马俑', '美食小吃'] },
+                { agent_id: 'agent_hangzhou', city: '杭州', city_name: '杭州', name: '龙井仙子', role: '西湖文化推广大使', greeting: '客官来品茶吗？奴家是龙井仙子，带您游遍西湖~', specialties: ['西湖十景', '龙井茶文化', '江南美食'] },
+                { agent_id: 'agent_chengdu', city: '成都', city_name: '成都', name: '熊猫阿宝', role: '成都文旅推荐官', greeting: '巴适得很！我是熊猫阿宝，带您耍成都！', specialties: ['大熊猫', '火锅', '休闲文化'] },
+                { agent_id: 'agent_guangzhou', city: '广州', city_name: '广州', name: '阿广', role: '老广美食家', greeting: '食在广州！我是阿广，带您叹早茶、游花城！', specialties: ['粤菜美食', '岭南文化', '现代都市'] },
+                { agent_id: 'agent_shanghai', city: '上海', city_name: '上海', name: '申小姐', role: '海派文化向导', greeting: '侬好呀！我是申小姐，带侬体验魔都魅力！', specialties: ['海派文化', '时尚购物', '历史建筑'] },
+                { agent_id: 'agent_chongqing', city: '重庆', city_name: '重庆', name: '山城幺妹', role: '重庆文旅大使', greeting: '要得！我是山城幺妹，带您吃火锅、看夜景！', specialties: ['火锅美食', '山城夜景', '巴渝文化'] },
+                { agent_id: 'agent_kunming', city: '昆明', city_name: '昆明', name: '花仙子', role: '春城向导', greeting: '欢迎来春城！我是花仙子，带您感受四季如春！', specialties: ['花海景观', '民族风情', '高原湖泊'] },
+                { agent_id: 'agent_guilin', city: '桂林', city_name: '桂林', name: '刘三姐', role: '山水歌仙', greeting: '山歌好比春江水，我是刘三姐，带您游桂林！', specialties: ['山水风光', '民族歌舞', '溶洞奇观'] },
+                { agent_id: 'agent_sanya', city: '三亚', city_name: '三亚', name: '浪花妹', role: '海岛向导', greeting: '椰风海韵醉游人！我是浪花妹，带您玩转三亚！', specialties: ['海滨度假', '海鲜美食', '热带风光'] }
+            ];
+            renderAgentList();
+            selectAgent(AppState.agents[0].agent_id);
+        }
+
+        // 渲染智能体列表
+        function renderAgentList() {
+            try {
+                const agentListEl = document.getElementById('agentList');
+                const mobileAgentListEl = document.getElementById('mobileAgentList');
+
+                if (!agentListEl || !mobileAgentListEl) {
+                    console.error('智能体列表容器元素未找到');
+                    return;
+                }
+
+                if (!AppState.agents || AppState.agents.length === 0) {
+                    console.warn('智能体列表为空，显示默认提示');
+                    agentListEl.innerHTML = '<div class="text-center text-gray-500 p-4">暂无智能体</div>';
+                    mobileAgentListEl.innerHTML = '<div class="text-center text-gray-500 p-4">暂无智能体</div>';
+                    return;
+                }
+
+                console.log(`渲染智能体列表，共 ${AppState.agents.length} 个智能体`);
+
+                let html = '';
+                AppState.agents.forEach(agent => {
+                    const isActive = agent.agent_id === AppState.currentAgentId;
+                    const avatarColor = getAvatarColor(agent.city);
+                    const avatarText = agent.name.charAt(0);
+
+                    html += `
+                    <div class="agent-item p-3 rounded-lg mb-2 cursor-pointer transition-colors ${isActive ? 'active' : 'hover:bg-gray-50'}"
+                         data-agent-id="${agent.agent_id}" onclick="selectAgent('${agent.agent_id}')">
+                        <div class="flex items-center">
+                            <div class="w-10 h-10 rounded-full ${avatarColor} flex items-center justify-center text-white font-bold mr-3">${avatarText}</div>
+                            <div class="flex-1">
+                                <div class="font-medium text-gray-800">${agent.name}</div>
+                                <div class="text-xs text-gray-500">${agent.role} · ${agent.city_name}</div>
+                            </div>
+                            ${isActive ? '<i class="fa-solid fa-check text-blue-600"></i>' : ''}
+                        </div>
+                    </div>
+                `;
+                });
+
+                agentListEl.innerHTML = html;
+                mobileAgentListEl.innerHTML = html;
+                console.log('智能体列表渲染完成');
+            } catch (error) {
+                console.error('渲染智能体列表时出错:', error);
+            }
+        }
+
+        // 获取头像颜色
+        function getAvatarColor(city) {
+            const colors = {
+                '北京': 'bg-gradient-to-r from-red-500 to-orange-400',
+                '西安': 'bg-gradient-to-r from-amber-600 to-yellow-500',
+                '杭州': 'bg-gradient-to-r from-green-500 to-emerald-400',
+                '成都': 'bg-gradient-to-r from-pink-500 to-rose-400',
+                '广州': 'bg-gradient-to-r from-purple-500 to-violet-400',
+                '上海': 'bg-gradient-to-r from-blue-500 to-cyan-400',
+                '重庆': 'bg-gradient-to-r from-rose-600 to-pink-500',
+                '昆明': 'bg-gradient-to-r from-teal-500 to-cyan-400',
+                '桂林': 'bg-gradient-to-r from-emerald-500 to-green-400',
+                '三亚': 'bg-gradient-to-r from-sky-500 to-blue-400',
+                '丽江': 'bg-gradient-to-r from-indigo-500 to-purple-400',
+                '西双版纳': 'bg-gradient-to-r from-lime-500 to-green-400',
+                '张家界': 'bg-gradient-to-r from-amber-500 to-orange-400',
+                '天津': 'bg-gradient-to-r from-cyan-500 to-blue-400',
+                '深圳': 'bg-gradient-to-r from-fuchsia-500 to-pink-400',
+                '南京': 'bg-gradient-to-r from-blue-600 to-indigo-400',
+                '武汉': 'bg-gradient-to-r from-orange-500 to-red-400',
+                '长沙': 'bg-gradient-to-r from-red-500 to-pink-400',
+                '青岛': 'bg-gradient-to-r from-blue-400 to-cyan-300',
+                '厦门': 'bg-gradient-to-r from-emerald-400 to-teal-300'
+            };
+            return colors[city] || 'bg-gradient-to-r from-gray-500 to-gray-400';
+        }
+
+        // 选择智能体
+        function selectAgent(agentId) {
+            const agent = AppState.agents.find(a => a.agent_id === agentId);
+            if (!agent) return;
+
+            AppState.currentAgentId = agentId;
+
+            // 更新UI
+            updateAgentInfo(agent);
+            renderAgentList();
+
+            // 关闭移动端侧边栏
+            document.getElementById('mobileSidebar').classList.add('hidden');
+
+            // 发送欢迎消息
+            if (AppState.messages.length === 0) {
+                addMessage('agent', agent.greeting, agent);
+            }
+        }
+
+        // 更新智能体信息
+        function updateAgentInfo(agent) {
+            // 更新顶部信息
+            document.getElementById('agentAvatar').textContent = agent.name.charAt(0);
+            document.getElementById('agentName').textContent = agent.name;
+            document.getElementById('agentCity').textContent = agent.city_name;
+
+            // 更新聊天头部
+            document.getElementById('chatAgentAvatar').textContent = agent.name.charAt(0);
+            document.getElementById('chatAgentAvatar').className = `w-12 h-12 rounded-full ${getAvatarColor(agent.city_name)} flex items-center justify-center text-white font-bold text-xl mr-4`;
+            document.getElementById('chatAgentName').textContent = agent.name;
+            document.getElementById('chatAgentRole').textContent = `${agent.role} · ${agent.city_name}`;
+
+            // 更新专长标签
+            const specialtiesEl = document.getElementById('agentSpecialties');
+            if (specialtiesEl) {
+                specialtiesEl.innerHTML = agent.specialties.map(spec =>
+                    `<span class="px-3 py-1 bg-blue-50 text-blue-600 rounded-full text-xs">${spec}</span>`
+                ).join('');
+            }
+
+            // 更新当前会话ID显示
+            document.getElementById('sessionId').textContent = AppState.currentSessionId;
+        }
+
+        // 添加消息到聊天区域
+        function addMessage(sender, content, agent = null, isTransferSuggestion = false) {
+            const messagesEl = document.getElementById('chatMessages');
+            const messageCount = AppState.messages.length + 1;
+
+            // 创建消息元素
+            const messageEl = document.createElement('div');
+            messageEl.className = 'flex items-start space-x-3';
+
+            if (sender === 'user') {
+                messageEl.innerHTML = `
+                    <div class="flex-1"></div>
+                    <div class="message-bubble user-message p-4">
+                        <p class="whitespace-pre-wrap">${escapeHtml(content)}</p>
+                        <div class="text-xs opacity-75 mt-1 text-right">${formatTime()}</div>
+                    </div>
+                    <div class="w-8 h-8 rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 flex items-center justify-center text-white font-bold text-sm">你</div>
+                `;
+            } else if (sender === 'agent') {
+                const agentName = agent ? agent.name : 'AI助手';
+                const agentCity = agent ? agent.city_name : '';
+                const avatarColor = agent ? getAvatarColor(agent.city_name) : 'bg-gradient-to-r from-gray-500 to-gray-400';
+                const avatarText = agent ? agent.name.charAt(0) : 'AI';
+
+                messageEl.innerHTML = `
+                    <div class="w-8 h-8 rounded-full ${avatarColor} flex items-center justify-center text-white font-bold text-sm">${avatarText}</div>
+                    <div class="flex-1">
+                        <div class="flex items-center mb-1">
+                            <span class="font-medium text-gray-800">${agentName}</span>
+                            <span class="text-xs text-gray-500 ml-2">${agentCity}</span>
+                        </div>
+                        <div class="message-bubble agent-message p-4">
+                            <p class="whitespace-pre-wrap">${escapeHtml(content)}</p>
+                            <div class="text-xs text-gray-500 mt-1">${formatTime()}</div>
+                        </div>
+                    </div>
+                `;
+            } else if (sender === 'system') {
+                messageEl.innerHTML = `
+                    <div class="flex-1"></div>
+                    <div class="message-bubble bg-gray-100 text-gray-600 p-3 rounded-lg text-sm">
+                        <i class="fa-solid fa-info-circle mr-1"></i> ${escapeHtml(content)}
+                    </div>
+                `;
+            }
+
+            // 添加到消息列表
+            messagesEl.appendChild(messageEl);
+
+            // 保存到状态
+            AppState.messages.push({
+                id: Date.now(),
+                sender,
+                content,
+                timestamp: new Date().toISOString(),
+                agent: sender === 'agent' ? agent : null
+            });
+
+            // 更新消息计数
+            document.getElementById('messageCount').textContent = `${messageCount} 条消息`;
+
+            // 滚动到底部
+            messagesEl.scrollTop = messagesEl.scrollHeight;
+
+            // 更新对话历史
+            updateConversationHistory();
+        }
+
+        // 显示转接建议
+        function showTransferSuggestion(city, agentId, message) {
+            AppState.transferSuggestion = { city, agentId, message };
+
+            // 更新转接建议卡片
+            document.getElementById('transferTitle').textContent = `转接到${city}`;
+            document.getElementById('transferMessage').textContent = message;
+            document.getElementById('transferSuggestion').classList.remove('hidden');
+
+            // 添加到消息记录
+            addMessage('system', `系统建议：${message}`);
+        }
+
+        // 隐藏转接建议
+        function hideTransferSuggestion() {
+            AppState.transferSuggestion = null;
+            document.getElementById('transferSuggestion').classList.add('hidden');
+        }
+
+        // 执行转接
+        async function performTransfer() {
+            if (!AppState.transferSuggestion) return;
+
+            const { city, agentId } = AppState.transferSuggestion;
+            hideTransferSuggestion();
+
+            // 显示加载状态
+            addMessage('system', `正在转接到${city}的导游...`);
+
+            try {
+                // 构建转接请求
+                const response = await fetch(`${CONFIG.API_BASE}/transfer`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        from_agent_id: AppState.currentAgentId,
+                        to_agent_id: agentId,
+                        session_id: AppState.currentSessionId,
+                        question: AppState.messages[AppState.messages.length - 2]?.content || '', // 获取用户最后的问题
+                        transfer_context: `用户之前与${AppState.agents.find(a => a.agent_id === AppState.currentAgentId)?.city_name}的导游对话，现在转接到${city}的导游。`
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    // 更新当前智能体
+                    const newAgent = AppState.agents.find(a => a.agent_id === agentId);
+                    if (newAgent) {
+                        AppState.currentAgentId = agentId;
+                        updateAgentInfo(newAgent);
+                        renderAgentList();
+
+                        // 添加转接后的回复
+                        addMessage('agent', data.reply, newAgent);
+
+                        // 播放语音（如果启用且有语音URL）
+                        if (AppState.isVoiceEnabled && data.data && data.data.voice_url) {
+                            VoiceService.play(data.data.voice_url).then(success => {
+                                if (!success) {
+                                    console.warn('转接后语音播放失败');
+                                }
+                            }).catch(error => {
+                                console.error('转接后语音播放异常:', error);
+                            });
+                        }
+                    }
+                } else {
+                    addMessage('system', `转接失败：${data.msg}`);
+                }
+            } catch (error) {
+                console.error('转接请求失败:', error);
+                addMessage('system', '转接失败，请稍后重试');
+            }
+        }
+
+        // 发送消息
+        async function sendMessage() {
+            const inputEl = document.getElementById('messageInput');
+            const message = inputEl.value.trim();
+
+            if (!message || AppState.isLoading) return;
+
+            // 清空输入框
+            inputEl.value = '';
+
+            // 添加用户消息
+            addMessage('user', message);
+
+            // 显示加载状态
+            const loadingEl = document.createElement('div');
+            loadingEl.className = 'flex items-start space-x-3';
+            loadingEl.innerHTML = `
+                <div class="w-8 h-8 rounded-full ${getAvatarColor(AppState.agents.find(a => a.agent_id === AppState.currentAgentId)?.city_name)} flex items-center justify-center text-white font-bold text-sm">${AppState.agents.find(a => a.agent_id === AppState.currentAgentId)?.name.charAt(0) || 'AI'}</div>
+                <div class="flex-1">
+                    <div class="flex items-center mb-1">
+                        <span class="font-medium text-gray-800">${AppState.agents.find(a => a.agent_id === AppState.currentAgentId)?.name || 'AI助手'}</span>
+                        <span class="text-xs text-gray-500 ml-2">正在思考...</span>
+                    </div>
+                    <div class="message-bubble agent-message p-4">
+                        <div class="flex items-center">
+                            <div class="typing-indicator"></div>
+                            <div class="typing-indicator"></div>
+                            <div class="typing-indicator"></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('chatMessages').appendChild(loadingEl);
+            document.getElementById('chatMessages').scrollTop = document.getElementById('chatMessages').scrollHeight;
+
+            AppState.isLoading = true;
+
+            try {
+                // 发送请求
+                const response = await fetch(`${CONFIG.API_BASE}/chat`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        question: message,
+                        agent_id: AppState.currentAgentId,
+                        use_search: true,
+                        session_id: AppState.currentSessionId
+                    })
+                });
+
+                const data = await response.json();
+
+                // 移除加载状态
+                loadingEl.remove();
+                AppState.isLoading = false;
+
+                if (data.success) {
+                    // 检查是否需要转接
+                    if (data.transfer_suggested && data.transfer_agent_id) {
+                        showTransferSuggestion(data.transfer_city, data.transfer_agent_id, data.transfer_message || data.reply);
+                    } else {
+                        // 正常回复
+                        const currentAgent = AppState.agents.find(a => a.agent_id === AppState.currentAgentId);
+                        addMessage('agent', data.reply, currentAgent);
+
+                        // 播放语音（如果启用且有语音URL）
+                        if (AppState.isVoiceEnabled && data.data && data.data.voice_url) {
+                            VoiceService.play(data.data.voice_url).then(success => {
+                                if (!success) {
+                                    console.warn('语音播放失败，继续显示文本回复');
+                                }
+                            }).catch(error => {
+                                console.error('语音播放异常:', error);
+                            });
+                        } else if (AppState.isVoiceEnabled) {
+                            console.log('未收到语音URL，仅显示文本回复');
+                        }
+
+                        // 更新快捷建议
+                        if (data.suggestions && data.suggestions.length > 0) {
+                            updateQuickSuggestions(data.suggestions);
+                        }
+                    }
+                } else {
+                    addMessage('system', `请求失败：${data.msg}`);
+                }
+            } catch (error) {
+                console.error('发送消息失败:', error);
+                loadingEl.remove();
+                AppState.isLoading = false;
+                addMessage('system', '网络错误，请稍后重试');
+            }
+        }
+
+        // 更新快捷建议
+        function updateQuickSuggestions(suggestions) {
+            const container = document.getElementById('quickSuggestions');
+            if (!container) return;
+
+            if (suggestions && suggestions.length > 0) {
+                container.innerHTML = suggestions.map(suggestion =>
+                    `<button class="px-3 py-1.5 bg-gray-100 text-gray-700 rounded-lg text-sm hover:bg-gray-200 transition-colors quick-suggestion-btn" data-question="${escapeHtml(suggestion)}">${escapeHtml(suggestion)}</button>`
+                ).join('');
+                container.classList.remove('hidden');
+
+                // 重新绑定事件
+                document.querySelectorAll('.quick-suggestion-btn').forEach(btn => {
+                    btn.onclick = () => {
+                        document.getElementById('messageInput').value = btn.dataset.question;
+                        sendMessage();
+                    };
+                });
+            } else {
+                container.classList.add('hidden');
+            }
+        }
+
+        // 更新对话历史
+        function updateConversationHistory() {
+            const historyEl = document.getElementById('conversationHistory');
+            if (!historyEl) return;
+
+            if (AppState.messages.length === 0) {
+                historyEl.innerHTML = '<p class="text-gray-500 text-center py-4">暂无历史记录</p>';
+                return;
+            }
+
+            let html = '';
+            const recentMessages = AppState.messages.slice(-5); // 显示最近5条
+
+            recentMessages.forEach(msg => {
+                const time = new Date(msg.timestamp).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+                const content = msg.content.length > 30 ? msg.content.substring(0, 30) + '...' : msg.content;
+
+                if (msg.sender === 'user') {
+                    html += `<div class="text-right"><span class="text-gray-500">${time}</span><p class="text-gray-800">${escapeHtml(content)}</p></div>`;
+                } else if (msg.sender === 'agent') {
+                    html += `<div><span class="text-gray-500">${time}</span><p class="text-gray-800">${escapeHtml(content)}</p></div>`;
+                }
+            });
+
+            historyEl.innerHTML = html;
+        }
+
+        // 初始化事件监听器（增强版：空值检查+错误处理）
+        function initEventListeners() {
+            try {
+                // 发送消息
+                const sendMessageBtn = document.getElementById('sendMessage');
+                const messageInput = document.getElementById('messageInput');
+                if (sendMessageBtn) {
+                    sendMessageBtn.onclick = sendMessage;
+                } else {
+                    console.warn('发送消息按钮未找到');
+                }
+                if (messageInput) {
+                    messageInput.addEventListener('keypress', (e) => {
+                        if (e.key === 'Enter' && !e.shiftKey) {
+                            e.preventDefault();
+                            sendMessage();
+                        }
+                    });
+                    // 自动调整输入框高度
+                    messageInput.addEventListener('input', function() {
+                        this.style.height = 'auto';
+                        this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+                    });
+                }
+
+                // 转接相关
+                const confirmTransferBtn = document.getElementById('confirmTransfer');
+                const declineTransferBtn = document.getElementById('declineTransfer');
+                if (confirmTransferBtn) confirmTransferBtn.onclick = performTransfer;
+                if (declineTransferBtn) declineTransferBtn.onclick = hideTransferSuggestion;
+
+                // 侧边栏切换
+                const toggleSidebarBtn = document.getElementById('toggleSidebar');
+                const closeMobileSidebarBtn = document.getElementById('closeMobileSidebar');
+                if (toggleSidebarBtn) {
+                    toggleSidebarBtn.onclick = () => {
+                        const mobileSidebar = document.getElementById('mobileSidebar');
+                        if (mobileSidebar) mobileSidebar.classList.remove('hidden');
+                    };
+                }
+                if (closeMobileSidebarBtn) {
+                    closeMobileSidebarBtn.onclick = () => {
+                        const mobileSidebar = document.getElementById('mobileSidebar');
+                        if (mobileSidebar) mobileSidebar.classList.add('hidden');
+                    };
+                }
+
+                // 语音开关
+                const voiceToggleBtn = document.getElementById('voiceToggle');
+                if (voiceToggleBtn) {
+                    voiceToggleBtn.onclick = () => {
+                        // 使用VoiceService切换语音状态
+                        const newState = VoiceService.toggle();
+                        AppState.isVoiceEnabled = newState;
+
+                        const voiceStatusEl = document.getElementById('voiceStatus');
+                        if (voiceStatusEl) voiceStatusEl.textContent = newState ? '已启用' : '已禁用';
+
+                        voiceToggleBtn.innerHTML = newState ?
+                            '<i class="fa-solid fa-volume-high"></i>' : '<i class="fa-solid fa-volume-mute"></i>';
+
+                        // 显示状态提示
+                        addMessage('system', `语音功能已${newState ? '启用' : '禁用'}`);
+                    };
+                }
+
+                // 清空聊天
+                const clearChatBtn = document.getElementById('clearChat');
+                if (clearChatBtn) {
+                    clearChatBtn.onclick = () => {
+                        if (confirm('确定要清空当前对话吗？')) {
+                            AppState.messages = [];
+                            AppState.currentSessionId = CONFIG.SESSION_PREFIX + Date.now();
+                            const chatMessagesEl = document.getElementById('chatMessages');
+                            if (chatMessagesEl) {
+                                chatMessagesEl.innerHTML = `
+                                    <div class="text-center py-8">
+                                        <div class="w-20 h-20 rounded-full bg-gradient-to-r from-blue-100 to-cyan-100 flex items-center justify-center mx-auto mb-4">
+                                            <i class="fa-solid fa-robot text-blue-600 text-3xl"></i>
+                                        </div>
+                                        <h3 class="text-xl font-bold text-gray-800 mb-2">对话已清空</h3>
+                                        <p class="text-gray-500">开始新的对话</p>
+                                    </div>
+                                `;
+                            }
+                            updateConversationHistory();
+                            updateUI();
+                        }
+                    };
+                }
+
+                // 快捷问题
+                const quickQuestionsBtn = document.getElementById('quickQuestions');
+                if (quickQuestionsBtn) {
+                    quickQuestionsBtn.onclick = () => {
+                        const modal = document.getElementById('quickQuestionsModal');
+                        const listEl = document.getElementById('quickQuestionsList');
+                        if (!modal || !listEl) return;
+
+                        // 生成常见问题
+                        const currentAgent = AppState.agents.find(a => a.agent_id === AppState.currentAgentId);
+                        const questions = currentAgent ? [
+                            `${currentAgent.city_name}有哪些必去景点？`,
+                            `${currentAgent.city_name}有什么特色美食？`,
+                            `怎么去${currentAgent.city_name}最方便？`,
+                            `${currentAgent.city_name}的最佳旅游季节？`,
+                            `${currentAgent.city_name}的住宿推荐`,
+                            `${currentAgent.city_name}一日游路线`
+                        ] : [
+                            '有哪些必去景点？',
+                            '有什么特色美食？',
+                            '最佳旅游季节是什么时候？',
+                            '住宿有什么推荐？',
+                            '一日游怎么安排？'
+                        ];
+
+                        listEl.innerHTML = questions.map(q =>
+                            `<button class="w-full text-left p-3 rounded-lg hover:bg-gray-50 transition-colors quick-question-btn" data-question="${escapeHtml(q)}">${escapeHtml(q)}</button>`
+                        ).join('');
+
+                        modal.classList.remove('hidden');
+
+                        // 绑定快捷问题点击事件
+                        document.querySelectorAll('.quick-question-btn').forEach(btn => {
+                            btn.onclick = () => {
+                                const messageInput = document.getElementById('messageInput');
+                                if (messageInput) messageInput.value = btn.dataset.question;
+                                modal.classList.add('hidden');
+                                sendMessage();
+                            };
+                        });
+                    };
+                }
+
+                const closeQuickQuestionsBtn = document.getElementById('closeQuickQuestions');
+                if (closeQuickQuestionsBtn) {
+                    closeQuickQuestionsBtn.onclick = () => {
+                        const modal = document.getElementById('quickQuestionsModal');
+                        if (modal) modal.classList.add('hidden');
+                    };
+                }
+
+                console.log('事件监听器初始化完成');
+            } catch (error) {
+                console.error('初始化事件监听器时出错:', error);
+            }
+        }
+
+        // 更新UI
+        function updateUI() {
+            try {
+                // 更新消息计数
+                const messageCountEl = document.getElementById('messageCount');
+                if (messageCountEl) {
+                    messageCountEl.textContent = `${AppState.messages.length} 条消息`;
+                } else {
+                    console.warn('messageCount元素未找到');
+                }
+
+                // 更新会话ID
+                const sessionIdEl = document.getElementById('sessionId');
+                if (sessionIdEl) {
+                    sessionIdEl.textContent = AppState.currentSessionId;
+                    console.log(`会话ID更新为: ${AppState.currentSessionId}`);
+                } else {
+                    console.error('sessionId元素未找到');
+                }
+            } catch (error) {
+                console.error('updateUI函数出错:', error);
+            }
+        }
+
+        // 工具函数
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatTime() {
+            return new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        // 页面加载后立即更新会话ID（确保不被覆盖）
+        (function initSessionId() {
+            try {
+                const sessionIdEl = document.getElementById('sessionId');
+                if (sessionIdEl && sessionIdEl.textContent === 'default') {
+                    sessionIdEl.textContent = AppState.currentSessionId;
+                    console.log('立即更新会话ID:', AppState.currentSessionId);
+                }
+            } catch (error) {
+                console.error('立即更新会话ID时出错:', error);
+            }
+        })();
+    </script>
+</body>
+</html>
