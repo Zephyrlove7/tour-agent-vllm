@@ -564,6 +564,173 @@ async def get_city_list():
         logger.error(f"获取城市列表失败: {e}")
         raise HTTPException(status_code=500, detail="获取城市列表失败")
 
+# 导入红色景点数据模块
+try:
+    from red_spots_data import load_red_spots, get_spot_by_id, generate_guide_template, generate_lesson_plan_template
+except ImportError as e:
+    print(f"导入红色景点数据模块失败: {e}")
+    raise
+
+
+@app.get("/api/red-spots")
+async def get_red_spots():
+    """获取所有宁波红色景点列表"""
+    try:
+        spots = load_red_spots()
+        # 返回精简列表（不含完整历史文本，减少数据量）
+        spot_list = []
+        for spot in spots:
+            spot_list.append({
+                "id": spot.get("id"),
+                "name": spot.get("name"),
+                "address": spot.get("address"),
+                "district": spot.get("district"),
+                "category": spot.get("category"),
+                "opening_hours": spot.get("opening_hours"),
+                "ticket_price": spot.get("ticket_price"),
+                "keywords": spot.get("keywords", []),
+                "lat": spot.get("lat"),
+                "lng": spot.get("lng"),
+            })
+
+        return {
+            "success": True,
+            "count": len(spot_list),
+            "spots": spot_list
+        }
+    except Exception as e:
+        logger.error(f"获取红色景点列表失败: {e}")
+        raise HTTPException(status_code=500, detail="获取红色景点列表失败")
+
+
+@app.get("/api/red-spots/{spot_id}")
+async def get_red_spot_detail(spot_id: str):
+    """获取单个红色景点详情"""
+    try:
+        spot = get_spot_by_id(spot_id)
+        if not spot:
+            raise HTTPException(status_code=404, detail=f"未找到景点: {spot_id}")
+
+        return {
+            "success": True,
+            "spot": spot
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"获取红色景点详情失败: {e}")
+        raise HTTPException(status_code=500, detail="获取红色景点详情失败")
+
+
+class RedSpotGenerateRequest(BaseModel):
+    """红色景点内容生成请求"""
+    spot_id: str
+    type: str  # "guide" 或 "lesson_plan"
+    session_id: Optional[str] = None
+
+    @validator('type')
+    def validate_type(cls, v):
+        """验证生成类型"""
+        if v not in ("guide", "lesson_plan"):
+            raise ValueError('type必须是"guide"或"lesson_plan"')
+        return v
+
+
+@app.post("/api/red-spots/generate")
+async def generate_red_spot_content(request: RedSpotGenerateRequest):
+    """
+    生成游玩攻略或课堂教案
+    优先调用LLM生成，如果LLM不可用则返回基于数据的模板化内容
+    """
+    try:
+        # 1. 获取景点数据
+        spot = get_spot_by_id(request.spot_id)
+        if not spot:
+            raise HTTPException(status_code=404, detail=f"未找到景点: {request.spot_id}")
+
+        spot_name = spot.get("name", "未知景点")
+        generate_type = "游玩攻略" if request.type == "guide" else "课堂教案"
+
+        logger.info(f"收到红色景点内容生成请求: spot={spot_name}, type={generate_type}")
+
+        # 2. 尝试调用LLM生成
+        llm_success = False
+        llm_content = None
+
+        try:
+            if request.type == "guide":
+                prompt = (
+                    f"请为以下宁波红色景点生成一份详细的游玩攻略，"
+                    f"包括基本信息、交通指南、游览建议、注意事项和周边推荐等。\n\n"
+                    f"景点名称：{spot_name}\n"
+                    f"景点类别：{spot.get('category', '')}\n"
+                    f"地址：{spot.get('address', '')}\n"
+                    f"开放时间：{spot.get('opening_hours', '')}\n"
+                    f"门票价格：{spot.get('ticket_price', '')}\n"
+                    f"交通方式：{spot.get('traffic', '')}\n"
+                    f"历史简介：{spot.get('history', '')}\n"
+                    f"关键词：{', '.join(spot.get('keywords', []))}\n\n"
+                    f"请用Markdown格式输出，内容详实、结构清晰。"
+                )
+            else:
+                prompt = (
+                    f"请为以下宁波红色景点生成一份课堂教案，"
+                    f"适用于初中/高中红色教育课程。\n\n"
+                    f"景点名称：{spot_name}\n"
+                    f"景点类别：{spot.get('category', '')}\n"
+                    f"所在区域：宁波市{spot.get('district', '')}\n"
+                    f"历史简介：{spot.get('history', '')}\n"
+                    f"关键词：{', '.join(spot.get('keywords', []))}\n\n"
+                    f"教案应包含：教学目标（知识与技能、过程与方法、情感态度与价值观）、"
+                    f"教学重点与难点、教学过程（导入、讲授、探究、总结）、课后作业和教学反思等部分。\n"
+                    f"请用Markdown格式输出。"
+                )
+
+            result = get_chat_response(
+                user_input=prompt,
+                agent_id="agent_beijing",  # 使用默认智能体
+                use_search=False,
+                session_id=request.session_id or f"red_spot_{request.spot_id}_{request.type}"
+            )
+
+            llm_content = result.get("reply", "")
+            if llm_content and len(llm_content) > 50:
+                llm_success = True
+                logger.info(f"LLM生成{generate_type}成功，内容长度: {len(llm_content)}")
+
+        except Exception as e:
+            logger.warning(f"LLM生成失败，使用模板降级方案: {e}")
+
+        # 3. 根据LLM结果选择输出
+        if llm_success and llm_content:
+            content = llm_content
+            source = "llm"
+        else:
+            # 降级方案：使用模板生成
+            logger.info(f"使用模板生成{generate_type}（降级方案）")
+            if request.type == "guide":
+                content = generate_guide_template(spot)
+            else:
+                content = generate_lesson_plan_template(spot)
+            source = "template"
+
+        return {
+            "success": True,
+            "spot_id": request.spot_id,
+            "spot_name": spot_name,
+            "type": request.type,
+            "type_label": generate_type,
+            "source": source,
+            "content": content
+        }
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"生成红色景点内容失败: {e}")
+        raise HTTPException(status_code=500, detail=f"生成内容失败: {str(e)}")
+
+
 if __name__ == "__main__":
     """启动服务器"""
     logger.info("=" * 60)

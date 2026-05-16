@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>宁波红色地图 - 红色文化旅游</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            background: #FFF5F5;
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        }
+        /* 页面加载淡入 */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in {
+            animation: fadeIn 0.6s ease-out forwards;
+        }
+        /* 详情面板滑入 */
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(30px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .slide-in {
+            animation: slideIn 0.4s ease-out forwards;
+        }
+        /* Loading 旋转 */
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(220, 38, 38, 0.3);
+            border-radius: 50%;
+            border-top-color: #DC2626;
+            animation: spin 0.8s linear infinite;
+        }
+        /* Tooltip */
+        .map-tooltip {
+            pointer-events: none;
+            transition: opacity 0.2s;
+        }
+        /* 滚动条美化 */
+        .custom-scroll::-webkit-scrollbar { width: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: #FEF2F2; border-radius: 3px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #FCA5A5; border-radius: 3px; }
+        .custom-scroll::-webkit-scrollbar-thumb:hover { background: #F87171; }
+        /* 按钮悬停效果 */
+        .btn-red {
+            background: linear-gradient(135deg, #DC2626 0%, #B91C1C 100%);
+            transition: all 0.3s ease;
+        }
+        .btn-red:hover {
+            background: linear-gradient(135deg, #B91C1C 0%, #991B1B 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(220, 38, 38, 0.3);
+        }
+        .btn-red:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        /* 生成结果卡片 */
+        .result-card {
+            background: linear-gradient(135deg, #FFFBEB 0%, #FFF1F2 100%);
+            border: 1px solid #FECACA;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(220, 38, 38, 0.06);
+        }
+        /* 结果卡片中的小红星 */
+        .star-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            color: #B91C1C;
+            background: linear-gradient(135deg, #FEF2F2, #FFE4E6);
+            border: 1px solid #FECACA;
+            padding: 2px 10px 2px 8px;
+            border-radius: 20px;
+            font-weight: 500;
+        }
+        .star-badge i {
+            font-size: 10px;
+        }
+        /* 指南针 */
+        .compass-group {
+            transform-origin: 60px 60px;
+        }
+        /* 河流虚线动画 */
+        .river-flow {
+            stroke-dasharray: 6 4;
+            animation: riverAnim 3s linear infinite;
+        }
+        @keyframes riverAnim {
+            to { stroke-dashoffset: -20; }
+        }
+        /* 四明山纹理 */
+        .mountain-pattern {
+            opacity: 0.15;
+        }
+        /* 地图整体边框 */
+        .map-frame {
+            border: 2px solid #FECACA;
+            border-radius: 12px;
+        }
+        /* 五角星标记 */
+        .map-marker { cursor: pointer; }
+        .map-marker polygon {
+            transition: all 0.3s ease;
+        }
+        .map-marker:hover polygon {
+            filter: brightness(1.2);
+        }
+        /* 缩放控件 */
+        .zoom-controls {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            z-index: 10;
+        }
+        .zoom-controls button {
+            width: 36px;
+            height: 36px;
+            border: none;
+            background: white;
+            color: #4B5563;
+            font-size: 20px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+            transition: all 0.2s;
+            user-select: none;
+        }
+        .zoom-controls button:first-child {
+            border-radius: 18px 18px 4px 4px;
+        }
+        .zoom-controls button:last-child {
+            border-radius: 4px 4px 18px 18px;
+        }
+        .zoom-controls button:hover {
+            background: #FEF2F2;
+            color: #DC2626;
+        }
+        .zoom-controls button:active {
+            background: #FEE2E2;
+            transform: scale(0.95);
+        }
+        /* 景点照片缩略图 */
+        .spot-image {
+            transition: opacity 0.4s ease;
+        }
+        .spot-image-border {
+            fill: none;
+            stroke: #FFFFFF;
+            stroke-width: 3;
+            rx: 6;
+            ry: 6;
+        }
+        /* 下载按钮loading */
+        .btn-download-loading {
+            pointer-events: none;
+            opacity: 0.7;
+        }
+    </style>
+</head>
+<body class="min-h-screen fade-in">
+    <!-- 顶部导航栏 -->
+    <header class="sticky top-0 bg-gradient-to-r from-red-700 via-red-600 to-red-700 shadow-lg z-50">
+        <div class="max-w-7xl mx-auto px-4 md:px-8 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <a href="visitor.html" class="text-white hover:text-red-200 transition-colors" title="返回首页">
+                        <i class="fa-solid fa-arrow-left text-xl"></i>
+                    </a>
+                    <div class="flex items-center">
+                        <i class="fa-solid fa-map-location-dot text-yellow-300 text-2xl mr-3"></i>
+                        <div>
+                            <h1 class="text-white text-xl md:text-2xl font-bold tracking-wide">宁波红色地图</h1>
+                            <p class="text-red-200 text-xs">追寻红色足迹 · 传承革命精神</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="hidden md:flex items-center gap-2 text-red-100 text-sm bg-red-800/40 px-4 py-1.5 rounded-full border border-red-500/30">
+                    <i class="fa-solid fa-location-dot text-red-300"></i>
+                    <span>共 10 个红色景点</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主体内容 -->
+    <main class="max-w-7xl mx-auto px-4 md:px-8 py-6">
+        <div class="flex flex-col lg:flex-row gap-6">
+            <!-- 左侧：SVG地图 -->
+            <div class="lg:w-3/5 w-full">
+                <div class="bg-white rounded-2xl shadow-lg border border-red-100 p-4 md:p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-lg font-bold text-gray-800 flex items-center gap-2">
+                            <i class="fa-solid fa-map text-red-600"></i>
+                            宁波红色景点分布图
+                        </h2>
+                    </div>
+                    <!-- SVG地图容器 -->
+                    <div class="relative w-full" style="padding-bottom: 85%;">
+                        <!-- 缩放控件 -->
+                        <div class="zoom-controls">
+                            <button id="zoomIn" title="放大"><i class="fa-solid fa-plus"></i></button>
+                            <button id="zoomOut" title="缩小"><i class="fa-solid fa-minus"></i></button>
+                        </div>
+                        <svg id="mapSvg" viewBox="0 0 800 700" class="absolute inset-0 w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                            <defs>
+                                <!-- 背景纹理 -->
+                                <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                                    <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#FEE2E2" stroke-width="0.5"/>
+                                </pattern>
+                                <!-- 四明山区域纹理 -->
+                                <pattern id="mountainPattern" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                                    <path d="M 0,6 L 6,0 L 12,6" fill="none" stroke="#86EFAC" stroke-width="1.2" opacity="0.3"/>
+                                    <circle cx="3" cy="3" r="1" fill="#BBF7D0" opacity="0.2"/>
+                                    <circle cx="9" cy="9" r="1" fill="#BBF7D0" opacity="0.2"/>
+                                </pattern>
+                                <!-- 海波纹 -->
+                                <pattern id="wavePattern" width="24" height="12" patternUnits="userSpaceOnUse">
+                                    <path d="M 0,6 Q 6,0 12,6 Q 18,12 24,6" fill="none" stroke="#BFDBFE" stroke-width="0.6" opacity="0.3"/>
+                                </pattern>
+                                <!-- 脉冲动画圆 -->
+                                <filter id="glow">
+                                    <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
+                                    <feMerge>
+                                        <feMergeNode in="coloredBlur"/>
+                                        <feMergeNode in="SourceGraphic"/>
+                                    </feMerge>
+                                </filter>
+                            </defs>
+
+                            <g id="mapContent">
+                            <!-- 背景 -->
+                            <rect width="800" height="700" fill="#FFFBFA" rx="8"/>
+                            <rect width="800" height="700" fill="url(#grid)" rx="8"/>
+
+                            <!-- ==================== 海洋区域 ==================== -->
+                            <path d="M 0,0 L 800,0 L 800,700 L 0,700 Z M 610,100 Q 640,160 660,240 Q 680,320 680,400 Q 685,480 650,560 Q 620,620 560,650 L 520,620 Q 580,560 600,500 Q 620,420 590,340 Q 570,280 540,220 Q 520,160 480,110 Z" fill="#F0F9FF" fill-rule="evenodd"/>
+                            <path d="M 0,0 L 800,0 L 800,700 L 0,700 Z M 610,100 Q 640,160 660,240 Q 680,320 680,400 Q 685,480 650,560 Q 620,620 560,650 L 520,620 Q 580,560 600,500 Q 620,420 590,340 Q 570,280 540,220 Q 520,160 480,110 Z" fill="url(#wavePattern)" fill-rule="evenodd"/>
+
+                            <!-- ==================== 宁波行政区划 - 各区县 ==================== -->
+                            <g id="ningboDistricts" stroke="white" stroke-width="1.5" stroke-linejoin="round">
+
+                                <!-- 慈溪市 #FFF1F2 (浅粉) -->
+                                <path d="M 70,55 Q 110,38 170,42 Q 230,46 290,52 Q 330,56 370,65 
+                                         Q 380,70 375,85 L 350,108 
+                                         Q 320,105 290,108 Q 250,112 210,110 Q 170,108 140,110 Q 110,112 90,105 Q 70,95 65,78 Z" 
+                                      fill="#FFF1F2"/>
+
+                                <!-- 余姚市 #F5F3FF (浅紫) -->
+                                <path d="M 65,78 Q 60,110 65,140 Q 70,170 80,200 Q 90,225 105,245 
+                                         L 130,240 L 160,235 L 190,240 L 215,245 L 235,230 
+                                         L 240,200 L 245,170 Q 248,145 240,120 
+                                         L 210,118 L 180,115 L 150,118 L 120,115 Q 100,112 90,105 Q 70,95 65,78 Z" 
+                                      fill="#F5F3FF"/>
+
+                                <!-- 江北区 #FEF9C3 (浅黄) -->
+                                <path d="M 240,120 Q 270,108 310,105 Q 340,102 365,108 
+                                         Q 380,115 385,130 L 370,155 L 345,168 L 315,170 
+                                         L 285,165 L 260,155 L 240,145 Z" 
+                                      fill="#FEF9C3"/>
+
+                                <!-- 镇海区 #F0FDF4 (浅绿) -->
+                                <path d="M 365,108 Q 400,100 440,105 Q 475,110 495,125 
+                                         Q 505,140 495,158 L 470,172 L 440,175 L 410,170 
+                                         Q 390,162 380,145 L 370,130 Z" 
+                                      fill="#F0FDF4"/>
+
+                                <!-- 海曙区 #FEF2F2 (浅红) -->
+                                <path d="M 105,245 Q 120,255 145,265 Q 170,275 190,285 
+                                         Q 210,295 225,310 L 235,345 L 220,370 
+                                         Q 195,385 170,390 L 145,385 L 120,375 
+                                         Q 100,360 90,335 Q 80,310 80,285 Q 78,260 85,245 Z" 
+                                      fill="#FEF2F2"/>
+
+                                <!-- 鄞州区 #FFF7ED (浅橙) -->
+                                <path d="M 235,230 Q 270,225 310,228 Q 350,232 380,240 
+                                         Q 405,248 415,265 Q 420,285 410,305 
+                                         Q 398,325 380,340 L 355,355 L 325,360 
+                                         Q 295,358 270,350 L 245,340 L 235,345 
+                                         Q 230,330 228,310 L 225,290 Q 222,270 235,230 Z" 
+                                      fill="#FFF7ED"/>
+
+                                <!-- 北仑区 #F8FAFC (浅灰) -->
+                                <path d="M 440,175 Q 475,178 510,190 Q 540,202 555,225 
+                                         Q 565,250 555,275 L 540,295 L 515,305 
+                                         Q 490,308 465,300 L 445,285 Q 430,270 425,250 
+                                         Q 422,230 430,210 Q 435,190 440,175 Z" 
+                                      fill="#F8FAFC"/>
+
+                                <!-- 奉化区 #ECFEFF (浅青) -->
+                                <path d="M 245,340 Q 270,350 300,358 Q 335,365 360,368 
+                                         Q 385,370 400,380 Q 415,395 415,415 
+                                         Q 410,435 390,448 Q 365,460 335,465 
+                                         Q 305,468 275,462 L 250,455 L 235,440 
+                                         Q 225,420 230,395 Q 232,375 245,340 Z" 
+                                      fill="#ECFEFF"/>
+
+                                <!-- 宁海县 #FAF5FF (浅紫粉) -->
+                                <path d="M 90,335 Q 100,365 115,395 Q 130,420 150,440 
+                                         Q 170,455 195,465 Q 225,475 255,475 
+                                         Q 285,475 310,468 Q 335,460 350,480 
+                                         Q 365,500 370,525 Q 375,550 360,575 
+                                         Q 340,600 310,615 Q 275,625 240,620 
+                                         Q 205,615 175,600 Q 145,585 125,560 
+                                         Q 105,535 90,505 Q 78,480 70,450 
+                                         Q 65,420 75,390 Q 82,360 90,335 Z" 
+                                      fill="#FAF5FF"/>
+
+                                <!-- 象山县 #F0FAF0 (浅草绿) -->
+                                <path d="M 400,380 Q 425,375 455,380 Q 485,385 510,400 
+                                         Q 535,415 550,440 Q 565,465 565,495 
+                                         Q 565,525 550,555 Q 530,580 500,598 
+                                         Q 465,615 430,618 Q 400,615 380,600 
+                                         Q 360,580 355,555 Q 350,530 355,505 
+                                         Q 360,480 370,460 Q 380,440 390,420 Q 395,400 400,380 Z" 
+                                      fill="#F0FAF0"/>
+
+                            </g>
+
+                            <!-- ==================== 海岸线加粗 ==================== -->
+                            <path d="M 610,100 Q 640,160 660,240 Q 680,320 680,400 Q 685,480 650,560 Q 620,620 560,650" 
+                                  fill="none" stroke="#93C5FD" stroke-width="2.5" opacity="0.7" stroke-linecap="round"/>
+                            <path d="M 70,55 Q 110,38 170,42 Q 230,46 290,52 Q 330,56 370,65 Q 400,72 440,75 Q 480,78 520,85" 
+                                  fill="none" stroke="#93C5FD" stroke-width="2.5" opacity="0.7" stroke-linecap="round"/>
+
+                            <!-- ==================== 四明山区域（淡绿色纹理） ==================== -->
+                            <path d="M 80,200 Q 100,175 125,180 Q 145,185 155,210 Q 160,235 145,260 Q 130,280 110,275 Q 90,270 82,245 Q 75,220 80,200 Z" 
+                                  fill="url(#mountainPattern)" opacity="0.6"/>
+                            <path d="M 130,185 Q 160,170 185,180 Q 205,190 210,215 Q 215,235 200,255 Q 185,270 165,265 Q 145,260 135,240 Q 125,220 130,185 Z" 
+                                  fill="url(#mountainPattern)" opacity="0.5"/>
+                            <text x="125" y="215" fill="#86EFAC" font-size="11" opacity="0.6" font-weight="500">四明山</text>
+
+                            <!-- ==================== 河流 ==================== -->
+                            <!-- 余姚江 -->
+                            <path d="M 55,180 Q 80,185 110,190 Q 140,195 170,200 Q 200,205 230,215 Q 260,225 290,240 Q 320,255 350,258" 
+                                  fill="none" stroke="#93C5FD" stroke-width="3" stroke-dasharray="6,4" opacity="0.6" class="river-flow"/>
+                            <!-- 奉化江 -->
+                            <path d="M 240,430 Q 250,410 260,390 Q 270,370 285,355 Q 300,340 320,330 Q 340,320 360,300 Q 380,280 395,265" 
+                                  fill="none" stroke="#93C5FD" stroke-width="3" stroke-dasharray="6,4" opacity="0.6" class="river-flow"/>
+                            <!-- 甬江（汇合后入海） -->
+                            <path d="M 350,258 Q 370,250 390,240 Q 410,228 430,215 Q 450,200 470,185 Q 490,170 510,155 Q 530,140 545,125" 
+                                  fill="none" stroke="#93C5FD" stroke-width="4" stroke-dasharray="6,4" opacity="0.6" class="river-flow"/>
+
+                            <!-- 河流交汇处标注 -->
+                            <text x="340" y="248" fill="#93C5FD" font-size="9" opacity="0.7" font-weight="400">三江口</text>
+
+                            <!-- ==================== 区县名称标注 ==================== -->
+                            <g fill="#9CA3AF" font-size="14" font-weight="700" font-family="'PingFang SC','Microsoft YaHei',sans-serif">
+                                <text x="210" y="85" text-anchor="middle">慈溪市</text>
+                                <text x="155" y="175" text-anchor="middle">余姚市</text>
+                                <text x="310" y="140" text-anchor="middle">江北区</text>
+                                <text x="440" y="142" text-anchor="middle">镇海区</text>
+                                <text x="165" y="320" text-anchor="middle">海曙区</text>
+                                <text x="320" y="295" text-anchor="middle">鄞州区</text>
+                                <text x="495" y="248" text-anchor="middle">北仑区</text>
+                                <text x="325" y="415" text-anchor="middle">奉化区</text>
+                                <text x="210" y="545" text-anchor="middle">宁海县</text>
+                                <text x="485" y="500" text-anchor="middle">象山县</text>
+                            </g>
+
+                            <!-- ==================== 杭州湾标注 ==================== -->
+                            <text x="120" y="22" fill="#7DD3FC" font-size="14" font-weight="500" opacity="0.7" letter-spacing="4">杭州湾</text>
+                            <!-- 东海标注 -->
+                            <text x="650" y="340" fill="#7DD3FC" font-size="18" font-weight="300" opacity="0.7" letter-spacing="8" transform="rotate(-90, 650, 340)">东 海</text>
+
+                            <!-- ==================== 指南针（左上角） ==================== -->
+                            <g transform="translate(32, 32)">
+                                <!-- 外圈 -->
+                                <circle cx="0" cy="0" r="22" fill="white" stroke="#D1D5DB" stroke-width="1" opacity="0.95"/>
+                                <circle cx="0" cy="0" r="19" fill="none" stroke="#E5E7EB" stroke-width="0.5"/>
+                                <!-- 刻度 -->
+                                <line x1="0" y1="-17" x2="0" y2="-14" stroke="#9CA3AF" stroke-width="1.5"/>
+                                <line x1="17" y1="0" x2="14" y2="0" stroke="#D1D5DB" stroke-width="1"/>
+                                <line x1="0" y1="17" x2="0" y2="14" stroke="#D1D5DB" stroke-width="1"/>
+                                <line x1="-17" y1="0" x2="-14" y2="0" stroke="#D1D5DB" stroke-width="1"/>
+                                <!-- 北指针（红色） -->
+                                <polygon points="0,-12 -4,4 0,0 4,4" fill="#DC2626"/>
+                                <!-- 南指针（灰色） -->
+                                <polygon points="0,12 -4,-4 0,0 4,-4" fill="#9CA3AF"/>
+                                <!-- 中心小圆 -->
+                                <circle cx="0" cy="0" r="2.5" fill="white" stroke="#D1D5DB" stroke-width="0.8"/>
+                                <!-- N/S文字 -->
+                                <text x="0" y="-19" text-anchor="middle" fill="#DC2626" font-size="8" font-weight="bold">N</text>
+                                <text x="0" y="27" text-anchor="middle" fill="#9CA3AF" font-size="7" font-weight="bold">S</text>
+                            </g>
+
+                            <!-- 景点标记点（由JS动态生成） -->
+                            <g id="markers"></g>
+
+                            <!-- Tooltip -->
+                            <g id="tooltip" class="map-tooltip" opacity="0">
+                                <rect id="tooltipBg" x="0" y="0" width="160" height="36" rx="6" fill="#7F1D1D" opacity="0.92"/>
+                                <text id="tooltipText" x="80" y="23" fill="white" font-size="12" text-anchor="middle" font-weight="500"></text>
+                            </g>
+                            </g>
+                        </svg>
+                    </div>
+                    <!-- 图例 -->
+                    <div class="flex items-center gap-6 mt-4 text-sm text-gray-500">
+                        <div class="flex items-center gap-2">
+                            <svg width="14" height="14" viewBox="0 0 14 14" class="inline-block">
+                                <polygon points="7,0 9,4.5 14,5 10.5,8.5 11.5,14 7,11 2.5,14 3.5,8.5 0,5 5,4.5" fill="#DC2626" stroke="#FFFFFF" stroke-width="0.8"/>
+                            </svg>
+                            <span>红色景点</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="inline-block w-3 h-3 rounded-full bg-white border border-gray-300"></span>
+                            <span>区县边界</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="inline-block w-2.5 h-2.5 rounded-sm bg-blue-200 opacity-50"></span>
+                            <span>河流</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧：景点详情面板 -->
+            <div class="lg:w-2/5 w-full">
+                <div id="detailPanel" class="bg-white rounded-2xl shadow-lg border border-red-100 p-5 md:p-6 min-h-[400px]">
+                    <!-- 详情内容（默认隐藏，由JS自动显示第一个景点） -->
+                    <div id="detailContent" class="hidden">
+                        <div class="flex items-start justify-between mb-4">
+                            <div>
+                                <h2 id="spotName" class="text-xl font-bold text-gray-800"></h2>
+                                <div class="flex items-center gap-2 mt-1">
+                                    <span id="spotDistrict" class="text-xs bg-red-50 text-red-600 px-2 py-0.5 rounded-full"></span>
+                                    <span id="spotCategory" class="text-xs bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 基本信息 -->
+                        <div class="space-y-3 mb-5">
+                            <div class="flex items-start gap-3 text-sm">
+                                <i class="fa-solid fa-location-dot text-red-500 mt-0.5 w-4 text-center"></i>
+                                <span id="spotAddress" class="text-gray-600"></span>
+                            </div>
+                            <div class="flex items-start gap-3 text-sm">
+                                <i class="fa-regular fa-clock text-red-500 mt-0.5 w-4 text-center"></i>
+                                <span id="spotTime" class="text-gray-600"></span>
+                            </div>
+                            <div class="flex items-start gap-3 text-sm">
+                                <i class="fa-solid fa-ticket text-red-500 mt-0.5 w-4 text-center"></i>
+                                <span id="spotTicket" class="text-gray-600"></span>
+                            </div>
+                            <div class="flex items-start gap-3 text-sm">
+                                <i class="fa-solid fa-bus text-red-500 mt-0.5 w-4 text-center"></i>
+                                <span id="spotTraffic" class="text-gray-600"></span>
+                            </div>
+                        </div>
+
+                        <!-- 红色历史介绍 -->
+                        <div class="mb-5">
+                            <h3 class="text-sm font-bold text-red-700 mb-2 flex items-center gap-2">
+                                <i class="fa-solid fa-book-open"></i>
+                                红色历史
+                            </h3>
+                            <div class="bg-red-50 rounded-xl p-4 text-sm text-gray-700 leading-relaxed" id="spotHistory"></div>
+                        </div>
+
+                        <!-- 关键词标签 -->
+                        <div class="mb-5">
+                            <h3 class="text-sm font-bold text-gray-700 mb-2 flex items-center gap-2">
+                                <i class="fa-solid fa-tags"></i>
+                                关键词
+                            </h3>
+                            <div id="spotTags" class="flex flex-wrap gap-2"></div>
+                        </div>
+
+                        <!-- 操作按钮 -->
+                        <div class="border-t border-red-100 pt-4 space-y-3">
+                            <button id="btnGuide" onclick="generateContent('guide')" class="btn-red w-full text-white py-3 rounded-xl font-medium flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-route"></i>
+                                生成游玩攻略
+                            </button>
+                            <button id="btnLesson" onclick="generateContent('lesson')" class="w-full bg-amber-50 hover:bg-amber-100 text-amber-800 py-3 rounded-xl font-medium flex items-center justify-center gap-2 transition-all border border-amber-200">
+                                <i class="fa-solid fa-chalkboard-user"></i>
+                                生成课堂教案（教师专用）
+                            </button>
+                            <button id="btnDownloadPpt" class="w-full bg-gradient-to-r from-red-700 to-red-600 text-white py-3 rounded-xl font-medium flex items-center justify-center gap-2 hover:from-red-800 hover:to-red-700 transition-all shadow-md">
+                                <i class="fa-solid fa-file-powerpoint"></i>
+                                下载教案PPT
+                            </button>
+                        </div>
+
+                        <!-- 生成结果区域 -->
+                        <div id="resultArea" class="hidden mt-4"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 底部信息 -->
+    <footer class="bg-gradient-to-r from-red-800 via-red-700 to-red-800 py-6 mt-8">
+        <div class="max-w-7xl mx-auto px-4 md:px-8 text-center">
+            <p class="text-sm text-red-200 font-medium tracking-wide">红色宁波 · 不忘初心</p>
+            <p class="text-xs mt-1 text-red-300/60">传承红色基因，赓续精神血脉</p>
+        </div>
+    </footer>
+
+    <script>
+    // ==================== 景点数据 ====================
+    const spots = [
+        {
+            id: 1,
+            name: '宁波樟村四明山革命烈士陵园',
+            district: '海曙区',
+            category: '烈士纪念设施',
+            lat: 29.835, lng: 121.185,
+            svgX: 168, svgY: 254,
+            address: '宁波市海曙区章水镇樟村',
+            time: '全天开放（纪念馆 8:30-17:00）',
+            ticket: '免费',
+            traffic: '宁波市区乘坐637路公交至樟村站，或自驾经甬金高速',
+            history: '宁波樟村四明山革命烈士陵园始建于1951年，是为纪念在抗日战争和解放战争中牺牲的革命烈士而建。陵园内安葬着数百位革命烈士，其中包括中共浙东区委委员、新四军浙东游击纵队政治部主任等革命先烈。四明山是全国十九个抗日根据地之一，无数革命志士在此抛头颅、洒热血，为民族独立和人民解放事业做出了重大贡献。陵园现为全国重点烈士纪念建筑物保护单位和浙江省爱国主义教育基地。',
+            tags: ['烈士陵园', '四明山', '抗日战争', '爱国主义教育', '海曙'],
+            guide: '建议安排半天至一天时间游览。上午从宁波市区出发，乘坐637路公交约1.5小时到达樟村。首先参观革命烈士纪念馆，了解浙东革命历史和烈士事迹，展馆内有大量珍贵的历史文物和照片。随后瞻仰烈士纪念碑和烈士墓区，感受庄严肃穆的氛围。陵园周边四明山风景秀丽，可结合自然风光一同游览。建议春秋季前往，气候宜人。自备饮用水和简餐，周边餐饮选择较少。参观时请保持肃静，衣着得体。',
+            lesson: '教学目标：让学生了解浙东抗日根据地的历史背景和革命先烈的英勇事迹，培养爱国主义情感。教学准备：提前收集四明山革命历史资料，准备相关视频和图片。教学过程：1.导入（5分钟）：播放四明山革命历史短片，激发学生兴趣；2.知识讲解（15分钟）：介绍浙东抗日根据地的建立过程和重要战役；3.故事分享（10分钟）：讲述2-3位烈士的英雄故事；4.讨论交流（10分钟）：引导学生讨论"什么是革命精神"；5.总结升华（5分钟）：联系现实，思考如何传承红色基因。课后作业：写一篇参观感想或制作一份红色手抄报。'
+        },
+        {
+            id: 2,
+            name: '浙东（四明山）抗日根据地旧址群',
+            district: '余姚市',
+            category: '革命旧址',
+            lat: 29.848, lng: 121.085,
+            svgX: 204, svgY: 247,
+            address: '宁波市余姚市梁弄镇',
+            time: '8:30-17:00（周一闭馆）',
+            ticket: '免费',
+            traffic: '宁波南站乘坐余姚方向大巴至梁弄镇，或自驾经杭甬高速转甬余线',
+            history: '浙东（四明山）抗日根据地旧址群位于余姚市梁弄镇，是全国重点文物保护单位。1941年，党中央指示开辟浙东抗日根据地，新四军浙东游击纵队在谭启龙、何克希等领导下，以四明山为中心建立了浙东抗日根据地。旧址群包括浙东区委旧址、新四军浙东游击纵队司令部旧址、浙东行政公署旧址等多处革命遗址，完整保留了当年抗日战争时期的原貌，是研究浙东抗战史的重要实物资料。',
+            tags: ['抗日根据地', '四明山', '新四军', '梁弄镇', '全国重点文保'],
+            guide: '推荐安排一整天深度游览。早上从宁波出发前往梁弄镇（约1小时车程），先参观浙东区委旧址和司令部旧址，了解根据地建立的历史背景。中午可在梁弄镇品尝当地特色美食梁弄大糕。下午参观浙东行政公署旧址和抗日军政干校旧址，感受当年军民鱼水情。旧址群周边还有四明山国家森林公园，可顺道游览。建议请一位讲解员，能更深入了解历史故事。春秋两季最佳，夏季注意防暑。',
+            lesson: '教学目标：了解浙东抗日根据地的建立过程、历史意义和革命先辈的英雄事迹。教学重点：四明山抗日根据地在浙东抗战中的战略地位。教学过程：1.情境导入（5分钟）：展示根据地旧址历史照片对比；2.新课讲授（20分钟）：讲解浙东抗日根据地的创建背景、发展过程和重要贡献；3.分组探究（15分钟）：各组研究不同旧址的功能和历史事件；4.成果展示（10分钟）：各组汇报探究成果；5.情感升华（5分钟）：朗诵革命诗词，感悟革命精神。延伸活动：组织学生绘制根据地示意图。'
+        },
+        {
+            id: 3,
+            name: '浙东革命根据地纪念馆',
+            district: '余姚市',
+            category: '纪念馆',
+            lat: 29.849, lng: 121.086,
+            svgX: 205, svgY: 246,
+            address: '宁波市余姚市梁弄镇浙东革命根据地纪念馆',
+            time: '8:30-17:00（周一闭馆）',
+            ticket: '免费',
+            traffic: '与抗日根据地旧址群同址，交通方式相同',
+            history: '浙东革命根据地纪念馆坐落于余姚市梁弄镇，是全面展示浙东革命历史的专题纪念馆。馆内陈列了大量珍贵的历史文物、照片和文献资料，系统展示了浙东军民在中国共产党领导下，从开辟抗日根据地到解放战争的辉煌历程。纪念馆通过场景复原、多媒体展示等现代化手段，生动再现了那段波澜壮阔的革命岁月，是浙江省重要的爱国主义教育和革命传统教育基地。',
+            tags: ['纪念馆', '浙东革命', '梁弄镇', '爱国主义教育', '多媒体展示'],
+            guide: '纪念馆与旧址群紧邻，建议合并游览。纪念馆展陈面积约2000平方米，分为"浙东沦陷""开辟根据地""坚持斗争""迎接解放"等展区。参观时间约1.5-2小时。馆内有多媒体互动体验区，可以沉浸式感受革命历史。建议先参观纪念馆了解整体历史脉络，再实地参观旧址群。馆内有免费讲解服务（需提前预约），能大大提升参观体验。纪念馆一楼有文创商店，可购买相关书籍和纪念品。',
+            lesson: '教学目标：通过纪念馆参观学习，让学生系统了解浙东革命历史，增强历史责任感和使命感。教学准备：联系纪念馆预约团体参观和讲解服务。教学过程：1.行前准备（课前）：布置预习任务，让学生查阅浙东革命历史资料；2.现场参观（40分钟）：跟随讲解员有序参观各展区，做好记录；3.互动体验（15分钟）：参与馆内多媒体互动项目；4.现场讨论（15分钟）：在休息区组织学生分享参观感受；5.课后延伸：撰写参观报告，制作"我最感动的革命故事"小报。评价方式：参观报告质量+小组讨论参与度。'
+        },
+        {
+            id: 4,
+            name: '镇海口海防历史纪念馆',
+            district: '镇海区',
+            category: '历史纪念馆',
+            lat: 29.955, lng: 121.715,
+            svgX: 404, svgY: 188,
+            address: '宁波市镇海区招宝山街道',
+            time: '9:00-16:30（周一闭馆）',
+            ticket: '免费（需预约）',
+            traffic: '宁波市区乘坐371路、390路公交至招宝山站，或地铁2号线至清水浦站转公交',
+            history: '镇海口海防历史纪念馆位于素有"浙东门户"之称的镇海招宝山麓，是一座全面反映镇海海防历史的专题纪念馆。镇海口自古以来就是我国东南沿海重要的军事要塞，历经抗倭、抗英、抗法、抗日等重大海防战役。纪念馆通过大量珍贵文物和历史资料，展示了从明代抗倭到近代抗击外来侵略的壮烈历史，特别是抗日战争时期镇海军民英勇抵抗日军入侵的光辉事迹，是全国爱国主义教育示范基地。',
+            tags: ['海防历史', '招宝山', '抗倭', '抗日战争', '全国示范基地'],
+            guide: '建议安排半天时间游览。上午前往招宝山景区，先参观海防历史纪念馆（约1.5小时），馆内分为抗倭、抗英、抗法、抗日四个展区，展品丰富。随后可登招宝山，参观威远城、月城等古炮台遗址，俯瞰甬江入海口。山上有甬江隧道遗址和安远炮台等景点。下山后可到镇海老城区品尝海鲜。建议穿舒适运动鞋，山路较多。夏季注意防晒，冬季海风较大需保暖。纪念馆提供免费讲解，建议提前预约。',
+            lesson: '教学目标：了解镇海口从明代到近代的海防历史，认识镇海在中国海防史上的重要地位。教学重点：镇海人民抗击外来侵略的不屈精神。教学过程：1.视频导入（5分钟）：播放镇海海防历史纪录片片段；2.知识梳理（15分钟）：按时间线讲解镇海四次重大海防事件；3.文物解读（10分钟）：展示馆内代表性文物图片，引导学生分析其历史价值；4.角色扮演（10分钟）：学生分组模拟历史场景对话；5.总结反思（5分钟）：讨论海防精神的时代意义。拓展：收集家乡的抗战故事，在班级分享。'
+        },
+        {
+            id: 5,
+            name: '柔石故居',
+            district: '宁海县',
+            category: '名人故居',
+            lat: 29.288, lng: 121.428,
+            svgX: 322, svgY: 552,
+            address: '宁波市宁海县跃龙街道西大街',
+            time: '8:30-17:00（周一闭馆）',
+            ticket: '免费',
+            traffic: '宁波南站乘坐大巴至宁海县，转乘公交或打车前往；自驾经甬台温高速',
+            history: '柔石（1902-1931），原名赵平复，浙江宁海人，中国现代文学史上著名的左翼作家，"左联五烈士"之一。柔石故居是一座典型的江南传统民居，保存了柔石童年和少年时期的生活环境。故居内陈列了柔石的生平事迹、手稿、书信和著作等珍贵文物，展示了这位革命文学战士短暂而光辉的一生。1931年，柔石与殷夫、胡也频、李伟森、冯铿等左联作家被国民党反动派秘密杀害，鲁迅先生为此写下著名的《为了忘却的纪念》。',
+            tags: ['柔石', '左联五烈士', '名人故居', '现代文学', '鲁迅'],
+            guide: '适合安排半日游。从宁波市区出发约1.5小时车程到达宁海县城。故居位于西大街，是一座保存完好的清代建筑，参观时间约1小时。故居分为生活区和展览区，展览区详细介绍了柔石的文学创作和革命活动。参观完故居后，可前往宁海前童古镇（约30分钟车程），感受明清古建筑群的魅力。宁海特产丰富，可品尝宁海食饼筒、岔路麦饼等地方美食。建议结合文学主题，行前阅读柔石的代表作《为奴隶的母亲》和鲁迅的《为了忘却的纪念》。',
+            lesson: '教学目标：了解左翼作家柔石的生平和文学成就，感受革命文学家的精神品格。教学重点：柔石的文学创作与其革命理想的结合。教学过程：1.文学导入（5分钟）：朗读鲁迅《为了忘却的纪念》经典段落；2.生平介绍（10分钟）：讲述柔石从宁海少年到革命作家的成长历程；3.作品赏析（15分钟）：分析《为奴隶的母亲》的思想内容和艺术特色；4.小组讨论（10分钟）：讨论"文学与革命的关系"；5.情感升华（5分钟）：思考当代青年如何传承文学革命精神。课后作业：阅读一篇左联作家的作品并写读后感。'
+        },
+        {
+            id: 6,
+            name: '殷夫故居',
+            district: '象山县',
+            category: '名人故居',
+            lat: 29.475, lng: 121.865,
+            svgX: 599, svgY: 450,
+            address: '宁波市象山县大徐镇',
+            time: '8:30-17:00（周一闭馆）',
+            ticket: '免费',
+            traffic: '宁波南站乘坐大巴至象山丹城，转乘城乡公交至大徐镇；自驾经甬台温高速转象山港大桥',
+            history: '殷夫（1909-1931），原名徐白，浙江象山人，中国现代著名诗人，"左联五烈士"之一。殷夫自幼聪慧，少年时期便投身革命活动，是早期中国共产党优秀的青年诗人。他的诗歌充满革命激情，代表作《血字》《别了，哥哥》等是中国现代革命诗歌的经典之作。殷夫故居经过修缮后对外开放，故居内展示了殷夫的生平事迹、诗歌创作和革命活动，是象山县重要的红色文化名片和爱国主义教育基地。',
+            tags: ['殷夫', '左联五烈士', '革命诗人', '象山', '诗歌'],
+            guide: '建议安排一日游。从宁波市区出发经象山港大桥约1.5小时到达象山。上午参观殷夫故居（约1小时），了解诗人的革命生涯和诗歌创作。故居周边环境清幽，适合静心感受文学氛围。下午可前往松兰山海滨度假区放松，或游览象山影视城。象山海鲜闻名遐迩，午餐推荐品尝象山小海鲜。建议行前阅读殷夫的诗歌作品，特别是《别了，哥哥》《血字》等名篇，能让参观更有感触。象山夏季台风多发，出行前请关注天气预报。',
+            lesson: '教学目标：了解革命诗人殷夫的生平和诗歌创作，体会革命诗歌的艺术魅力和精神力量。教学重点：殷夫诗歌中的革命情怀与艺术表达。教学过程：1.诗歌朗诵（5分钟）：师生齐诵殷夫《别了，哥哥》节选；2.背景介绍（10分钟）：讲述殷夫的成长经历和革命道路；3.诗歌赏析（15分钟）：精读分析2-3首代表作品，引导学生理解诗歌意象和情感；4.创意写作（10分钟）：以"给革命先烈的一封信"为题进行微写作；5.分享交流（5分钟）：邀请学生朗读自己的作品。课后延伸：制作殷夫诗歌手抄报，在班级文化墙展示。'
+        },
+        {
+            id: 7,
+            name: '杨贤江故居',
+            district: '慈溪市',
+            category: '名人故居',
+            lat: 30.195, lng: 121.215,
+            svgX: 137, svgY: 58,
+            address: '宁波市慈溪市长河镇垫桥村',
+            time: '8:30-17:00（周一闭馆）',
+            ticket: '免费',
+            traffic: '宁波北站乘坐大巴至慈溪，转乘公交至长河镇；自驾经沈海高速慈溪出口',
+            history: '杨贤江（1895-1931），浙江慈溪人，中国最早的马克思主义教育理论家之一，杰出的青年运动领导人。杨贤江故居是一座具有浙东地方特色的传统民居，保存了杨贤江早年生活的历史原貌。故居内陈列了杨贤江的生平事迹、著作手稿和历史照片，展示了他在教育理论研究和青年运动方面的卓越贡献。杨贤江主编的《学生杂志》影响了一代青年，他的教育著作《新教育大纲》是中国第一部马克思主义教育学著作。',
+            tags: ['杨贤江', '教育理论家', '青年运动', '马克思主义教育', '慈溪'],
+            guide: '适合安排半日游。从宁波市区出发约1小时车程到达慈溪市长河镇。故居参观时间约1小时，展览分为"少年求学""投身革命""教育探索""精神永存"等部分。参观完故居后，可前往慈溪鸣鹤古镇（约20分钟车程），感受千年古镇的历史底蕴。慈溪杨梅闻名全国，如果6月前往，可以体验杨梅采摘。长河镇周边还有上林湖越窑遗址等历史文化景点。建议对教育工作者和师范院校学生特别推荐此景点。',
+            lesson: '教学目标：了解杨贤江的教育思想和革命贡献，认识马克思主义教育理论在中国的传播。教学重点：《新教育大纲》的历史意义和当代价值。教学过程：1.问题导入（5分钟）：提问"中国第一部马克思主义教育学著作是什么"；2.人物介绍（10分钟）：讲述杨贤江的生平和教育探索历程；3.思想解读（15分钟）：分析杨贤江的核心教育观点，讨论其对当代教育的启示；4.对比讨论（10分钟）：比较杨贤江教育思想与现代教育理念的异同；5.总结反思（5分钟）：思考作为新时代青年的教育使命。课后作业：阅读《新教育大纲》节选并写读书笔记。'
+        },
+        {
+            id: 8,
+            name: '卓兰芳烈士纪念馆',
+            district: '奉化区',
+            category: '烈士纪念馆',
+            lat: 29.665, lng: 121.645,
+            svgX: 410, svgY: 347,
+            address: '宁波市奉化区松岙镇',
+            time: '8:30-17:00（周一闭馆）',
+            ticket: '免费',
+            traffic: '宁波南站乘坐大巴至奉化，转乘公交至松岙镇；自驾经甬金高速奉化出口',
+            history: '卓兰芳（1900-1930），浙江奉化人，中国共产党早期党员，浙东农民运动的杰出领导人。卓兰芳烈士纪念馆位于奉化区松岙镇，全面展示了卓兰芳烈士光辉而短暂的一生。卓兰芳早年投身革命，在浙东地区组织领导了多次农民暴动，为浙东革命事业做出了重要贡献。1930年，卓兰芳在杭州英勇就义，年仅30岁。纪念馆通过实物、图片和文献资料，生动再现了卓兰芳烈士的革命事迹和崇高精神，是宁波市爱国主义教育基地。',
+            tags: ['卓兰芳', '农民运动', '烈士纪念馆', '奉化', '浙东革命'],
+            guide: '建议安排半日游。从宁波市区出发约50分钟车程到达奉化松岙镇。纪念馆参观时间约1小时，馆内分为"少年立志""投身革命""领导农运""英勇就义""精神永存"等展区。纪念馆建筑庄严肃穆，庭院内有卓兰芳烈士塑像。参观完纪念馆后，可前往溪口-滕头景区（约30分钟车程），游览蒋氏故居和滕头村。奉化溪口千层饼和水蜜桃是当地特产，值得品尝。建议结合党史学习主题，深入了解浙东农民运动的历史背景。',
+            lesson: '教学目标：了解卓兰芳烈士的革命事迹，认识浙东农民运动在中国革命史上的地位。教学重点：卓兰芳领导的浙东农民暴动及其历史意义。教学过程：1.情境创设（5分钟）：播放浙东农民运动历史影像资料；2.事迹讲述（15分钟）：按时间线讲述卓兰芳从少年到烈士的人生历程；3.史料分析（10分钟）：展示相关历史文献，引导学生分析农民运动的原因和影响；4.讨论交流（10分钟）：讨论"为什么农民运动是中国革命的重要组成部分"；5.精神传承（5分钟）：联系新时代乡村振兴战略。课后作业：采访家中长辈，收集家乡的红色故事。'
+        },
+        {
+            id: 9,
+            name: '宁波博物院',
+            district: '鄞州区',
+            category: '综合博物馆',
+            lat: 29.825, lng: 121.555,
+            svgX: 353, svgY: 260,
+            address: '宁波市鄞州区首南中路1000号',
+            time: '9:00-17:00（周一闭馆，16:00停止入馆）',
+            ticket: '免费（需预约）',
+            traffic: '地铁3号线鄞州区政府站步行5分钟；多路公交可达',
+            history: '宁波博物院（原宁波博物馆）是国家一级博物馆，由著名建筑师王澍设计，建筑本身融合了宁波传统建筑元素和现代设计理念，曾获普利兹克建筑奖。馆内设有宁波历史陈列、宁波民俗展等常设展览，其中包含丰富的近现代革命历史内容，展示了宁波从鸦片战争到新中国成立的光辉历程。特别展出了宁波籍革命志士的事迹和宁波在近代革命中的重要角色，是了解宁波红色历史的重要窗口。宁波作为"海上丝绸之路"起点之一，其革命历史与城市发展紧密相连。',
+            tags: ['博物院', '王澍建筑', '宁波历史', '海上丝绸之路', '国家一级博物馆'],
+            guide: '建议安排半天至一天时间。宁波博物院建筑本身就是一件艺术品，值得细细欣赏。馆内常设展"东方神舟——宁波历史陈列"系统展示了宁波从史前到近代的历史，其中近代部分详细介绍了宁波的革命历史。建议预留2-3小时参观时间。博物院周边有鄞州公园、宁波文化广场等休闲场所。鄞州区是宁波的核心城区，餐饮购物便利。建议提前在官方微信公众号预约参观。馆内有免费语音导览和定时讲解服务。周一闭馆，请合理安排时间。',
+            lesson: '教学目标：通过博物馆参观，全面了解宁波的历史文化，特别是近现代革命历史。教学重点：宁波在中国近代史和革命史中的独特地位。教学过程：1.行前预习（课前）：布置学生查阅宁波历史资料，完成预习任务单；2.参观导学（40分钟）：按照学习任务单的指引，分组参观不同展区并完成记录；3.集中讲解（15分钟）：教师重点讲解宁波革命史相关展品；4.互动问答（15分钟）：在馆内互动区进行知识竞答；5.课后总结：整理参观笔记，制作"我眼中的宁波"主题海报。评价方式：任务单完成质量+海报创意表现。'
+        },
+        {
+            id: 10,
+            name: '宁波帮博物馆',
+            district: '镇海区',
+            category: '专题博物馆',
+            lat: 29.935, lng: 121.695,
+            svgX: 442, svgY: 200,
+            address: '宁波市镇海区庄市街道思源路255号',
+            time: '9:00-17:00（周一闭馆，16:00停止入馆）',
+            ticket: '免费（需预约）',
+            traffic: '地铁2号线清水浦站转公交371路；自驾经甬舟高速镇海出口',
+            history: '宁波帮博物馆是中国唯一以"宁波帮"为主题的专题博物馆，全面展示了宁波帮商人跨越几个世纪的辉煌历史。宁波帮不仅是中国近代商业史上的传奇群体，更在中国近代革命和建设中发挥了重要作用。许多宁波帮人士积极支持辛亥革命和抗日战争，捐资兴学、报效祖国。博物馆通过大量珍贵文物和历史资料，展示了宁波帮人士"知行合一、知难而进、知恩图报"的精神品格，以及他们在民族危亡之际挺身而出的爱国情怀，是全国爱国主义教育示范基地。',
+            tags: ['宁波帮', '商人群体', '爱国情怀', '庄市', '全国示范基地'],
+            guide: '建议安排半天时间参观。宁波帮博物馆建筑宏伟，展览内容丰富，建议预留2-3小时。基本陈列分为"序厅""走出宁波""百年辉煌""璀璨群星""尾厅"等部分。特别推荐关注展览中关于宁波帮人士支持革命和抗日的相关内容。博物馆周边有宁波大学、宁波帮文化公园等。镇海庄市是许多宁波帮名人的故乡，可结合周边的包玉刚故居、邵逸夫旧居等一同游览。馆内提供免费讲解服务，建议提前预约。周一闭馆。'
+        }
+    ];
+
+    // ==================== 当前选中景点 ====================
+    let currentSpot = null;
+
+    // ==================== 生成五角星顶点 ====================
+    function createStarPoints(cx, cy, r) {
+        const points = [];
+        for (let i = 0; i < 5; i++) {
+            const outerAngle = (i * 2 * Math.PI / 5) - Math.PI / 2;
+            const outerX = cx + r * Math.cos(outerAngle);
+            const outerY = cy + r * Math.sin(outerAngle);
+            const innerAngle = outerAngle + Math.PI / 5;
+            const innerR = r * 0.4;
+            const innerX = cx + innerR * Math.cos(innerAngle);
+            const innerY = cy + innerR * Math.sin(innerAngle);
+            points.push(`${outerX.toFixed(1)},${outerY.toFixed(1)} ${innerX.toFixed(1)},${innerY.toFixed(1)}`);
+        }
+        return points.join(' ');
+    }
+
+    // ==================== 初始化地图标记 ====================
+    function initMarkers() {
+        const markersGroup = document.getElementById('markers');
+        markersGroup.innerHTML = '';
+        const mapContent = document.getElementById('mapContent');
+
+        spots.forEach((spot, index) => {
+            const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+            g.setAttribute('class', 'map-marker');
+            g.setAttribute('data-id', spot.id);
+            g.style.cursor = 'pointer';
+
+            // 五角星
+            const starPoints = createStarPoints(spot.svgX, spot.svgY, 9);
+            const star = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+            star.setAttribute('points', starPoints);
+            star.setAttribute('fill', '#DC2626');
+            star.setAttribute('stroke', '#FFFFFF');
+            star.setAttribute('stroke-width', '2');
+            star.setAttribute('stroke-linejoin', 'round');
+            star.setAttribute('class', 'star-polygon');
+
+            // 序号文字
+            const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            text.setAttribute('x', spot.svgX);
+            text.setAttribute('y', spot.svgY + 1);
+            text.setAttribute('text-anchor', 'middle');
+            text.setAttribute('dominant-baseline', 'middle');
+            text.setAttribute('fill', '#FFFFFF');
+            text.setAttribute('font-size', '8');
+            text.setAttribute('font-weight', 'bold');
+            text.textContent = index + 1;
+
+            g.appendChild(star);
+            g.appendChild(text);
+
+            // 景点照片（默认隐藏）
+            const img = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+            img.setAttribute('x', spot.svgX - 40);
+            img.setAttribute('y', spot.svgY + 20);
+            img.setAttribute('width', '80');
+            img.setAttribute('height', '60');
+            img.setAttribute('href', `/images/red-spots/spot${spot.id}.jpg`);
+            img.setAttribute('opacity', '0');
+            img.setAttribute('class', 'spot-image');
+            img.setAttribute('clip-path', 'inset(0 round 6px)');
+            img.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+
+            // 图片白色边框（用 rect 实现）
+            const imgBorder = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+            imgBorder.setAttribute('x', spot.svgX - 41);
+            imgBorder.setAttribute('y', spot.svgY + 19);
+            imgBorder.setAttribute('width', '82');
+            imgBorder.setAttribute('height', '62');
+            imgBorder.setAttribute('fill', 'none');
+            imgBorder.setAttribute('stroke', '#FFFFFF');
+            imgBorder.setAttribute('stroke-width', '2');
+            imgBorder.setAttribute('rx', '6');
+            imgBorder.setAttribute('ry', '6');
+            imgBorder.setAttribute('opacity', '0');
+            imgBorder.setAttribute('class', 'spot-image');
+
+            g.appendChild(img);
+            g.appendChild(imgBorder);
+
+            // 事件绑定
+            g.addEventListener('mouseenter', (e) => showTooltip(spot, e));
+            g.addEventListener('mouseleave', hideTooltip);
+            g.addEventListener('click', () => selectSpot(spot));
+
+            markersGroup.appendChild(g);
+        });
+    }
+
+    // ==================== Tooltip ====================
+    function showTooltip(spot, event) {
+        const tooltip = document.getElementById('tooltip');
+        const tooltipBg = document.getElementById('tooltipBg');
+        const tooltipText = document.getElementById('tooltipText');
+
+        tooltipText.textContent = spot.name;
+        // 计算文字宽度并调整背景
+        const textLen = spot.name.length;
+        const bgWidth = Math.max(textLen * 14 + 24, 120);
+        tooltipBg.setAttribute('width', bgWidth);
+        tooltipBg.setAttribute('x', -bgWidth / 2);
+        tooltipText.setAttribute('x', 0);
+
+        tooltip.setAttribute('transform', `translate(${spot.svgX}, ${spot.svgY - 25})`);
+        tooltip.setAttribute('opacity', '1');
+    }
+
+    function hideTooltip() {
+        document.getElementById('tooltip').setAttribute('opacity', '0');
+    }
+
+    // ==================== 选中景点 ====================
+    function selectSpot(spot) {
+        currentSpot = spot;
+        hideTooltip();
+
+        // 更新标记点高亮（五角星）
+        document.querySelectorAll('.map-marker').forEach(m => {
+            const star = m.querySelector('.star-polygon');
+            const isSelected = parseInt(m.getAttribute('data-id')) === spot.id;
+            if (isSelected) {
+                star.setAttribute('fill', '#991B1B');
+                // 放大10%
+                const s = 1.1;
+                m.setAttribute('transform', `translate(${spot.svgX * (1 - s)}, ${spot.svgY * (1 - s)}) scale(${s})`);
+            } else {
+                star.setAttribute('fill', '#DC2626');
+                m.removeAttribute('transform');
+            }
+        });
+
+        // 显示详情面板
+        const content = document.getElementById('detailContent');
+        content.classList.remove('hidden');
+        content.classList.remove('slide-in');
+        // 触发重绘以重新播放动画
+        void content.offsetWidth;
+        content.classList.add('slide-in');
+
+        // 填充数据
+        document.getElementById('spotName').textContent = spot.name;
+        document.getElementById('spotDistrict').textContent = spot.district;
+        document.getElementById('spotCategory').textContent = spot.category;
+        document.getElementById('spotAddress').textContent = spot.address;
+        document.getElementById('spotTime').textContent = spot.time;
+        document.getElementById('spotTicket').textContent = spot.ticket;
+        document.getElementById('spotTraffic').textContent = spot.traffic;
+        document.getElementById('spotHistory').textContent = spot.history;
+
+        // 标签
+        const tagsContainer = document.getElementById('spotTags');
+        tagsContainer.innerHTML = spot.tags.map(tag =>
+            `<span class="text-xs bg-red-50 text-red-600 px-3 py-1 rounded-full border border-red-100">${tag}</span>`
+        ).join('');
+
+        // 隐藏之前的结果
+        document.getElementById('resultArea').classList.add('hidden');
+        document.getElementById('resultArea').innerHTML = '';
+
+        // 重置按钮状态
+        document.getElementById('btnGuide').disabled = false;
+        document.getElementById('btnLesson').disabled = false;
+        document.getElementById('btnDownloadPpt').disabled = false;
+        document.getElementById('btnGuide').innerHTML = '<i class="fa-solid fa-route"></i> 生成游玩攻略';
+        document.getElementById('btnLesson').innerHTML = '<i class="fa-solid fa-chalkboard-user"></i> 生成课堂教案（教师专用）';
+        document.getElementById('btnDownloadPpt').innerHTML = '<i class="fa-solid fa-file-powerpoint"></i> 下载教案PPT';
+
+        // 移动端自动滚动到详情
+        if (window.innerWidth < 1024) {
+            document.getElementById('detailPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }
+
+    // ==================== 生成内容 ====================
+    function generateContent(type) {
+        if (!currentSpot) return;
+
+        const btn = type === 'guide' ? document.getElementById('btnGuide') : document.getElementById('btnLesson');
+        const otherBtn = type === 'guide' ? document.getElementById('btnLesson') : document.getElementById('btnGuide');
+        const resultArea = document.getElementById('resultArea');
+
+        // 设置loading状态
+        btn.disabled = true;
+        otherBtn.disabled = true;
+        const originalHTML = btn.innerHTML;
+        btn.innerHTML = '<span class="loading-spinner mr-2"></span> 正在生成...';
+
+        // 模拟生成过程（尝试调用后端，失败则使用降级数据）
+        const useFallback = () => {
+            setTimeout(() => {
+                btn.disabled = false;
+                otherBtn.disabled = false;
+                btn.innerHTML = originalHTML;
+
+                const content = type === 'guide' ? currentSpot.guide : currentSpot.lesson;
+                const title = type === 'guide' ? '游玩攻略' : '课堂教案（教师专用）';
+                const icon = type === 'guide' ? 'fa-route' : 'fa-chalkboard-user';
+                const tagColor = type === 'guide' ? 'red' : 'amber';
+
+                resultArea.classList.remove('hidden');
+                resultArea.innerHTML = `
+                    <div class="result-card p-4 slide-in">
+                        <div class="flex items-center justify-between mb-3">
+                            <h4 class="font-bold text-gray-800 flex items-center gap-2">
+                                <i class="fa-solid ${icon} text-${tagColor}-600"></i>
+                                ${currentSpot.name} - ${title}
+                            </h4>
+                            <span class="star-badge"><i class="fa-solid fa-star text-red-500"></i> 模拟数据</span>
+                        </div>
+                        <div class="text-sm text-gray-700 leading-relaxed whitespace-pre-line">${content}</div>
+                    </div>
+                `;
+            }, 2000);
+        };
+
+        // 尝试调用后端API
+        try {
+            fetch('http://localhost:8080/api/llm/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    prompt: type === 'guide'
+                        ? `你是专业的红色旅游攻略助手。请为"${currentSpot.name}"生成一份详细的游玩攻略，包含路线规划、时间安排、注意事项等。`
+                        : `你是专业的红色教育教学设计师。请为"${currentSpot.name}"设计一份课堂教案，适用于中小学红色教育，包含教学目标、教学过程、课后作业等。`,
+                    question: type === 'guide'
+                        ? `请生成${currentSpot.name}的红色旅游游玩攻略`
+                        : `请为${currentSpot.name}设计一份红色教育课堂教案`,
+                    temperature: 0.7
+                }),
+                signal: AbortSignal.timeout(5000)
+            }).then(res => {
+                if (!res.ok) throw new Error('API error');
+                return res.json();
+            }).then(result => {
+                btn.disabled = false;
+                otherBtn.disabled = false;
+                btn.innerHTML = originalHTML;
+
+                const answer = result.data || result.content || result.answer || '';
+                const title = type === 'guide' ? '游玩攻略' : '课堂教案（教师专用）';
+                const icon = type === 'guide' ? 'fa-route' : 'fa-chalkboard-user';
+
+                resultArea.classList.remove('hidden');
+                resultArea.innerHTML = `
+                    <div class="result-card p-4 slide-in">
+                        <div class="flex items-center justify-between mb-3">
+                            <h4 class="font-bold text-gray-800 flex items-center gap-2">
+                                <i class="fa-solid ${icon} text-red-600"></i>
+                                ${currentSpot.name} - ${title}
+                            </h4>
+                            <span class="star-badge"><i class="fa-solid fa-star text-red-500"></i> AI生成</span>
+                        </div>
+                        <div class="text-sm text-gray-700 leading-relaxed">${answer}</div>
+                    </div>
+                `;
+            }).catch(() => {
+                useFallback();
+            });
+        } catch (e) {
+            useFallback();
+        }
+    }
+
+    // ==================== SVG 缩放/拖拽 ====================
+    let scale = 1;
+    let translateX = 0;
+    let translateY = 0;
+    let isDragging = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let startTranslateX = 0;
+    let startTranslateY = 0;
+
+    function updateTransform() {
+        const content = document.getElementById('mapContent');
+        content.setAttribute('transform', `translate(${translateX}, ${translateY}) scale(${scale})`);
+
+        // 缩放级别 >= 2.5 时显示照片
+        const images = document.querySelectorAll('.spot-image');
+        const show = scale >= 2.5;
+        images.forEach(img => img.setAttribute('opacity', show ? '1' : '0'));
+    }
+
+    function setupZoomPan() {
+        const svg = document.getElementById('mapSvg');
+
+        // 鼠标滚轮缩放
+        svg.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const rect = svg.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+
+            const factor = e.deltaY < 0 ? 1.1 : 1 / 1.1;
+            const newScale = Math.min(Math.max(scale * factor, 0.5), 5);
+
+            // 以鼠标位置为中心缩放
+            const svgWidth = rect.width;
+            const svgHeight = rect.height;
+            const viewBoxW = 800;
+            const viewBoxH = 700;
+            const mx = (mouseX / svgWidth) * viewBoxW;
+            const my = (mouseY / svgHeight) * viewBoxH;
+
+            const newTx = mx - (mx - translateX) * (newScale / scale);
+            const newTy = my - (my - translateY) * (newScale / scale);
+
+            scale = newScale;
+            translateX = newTx;
+            translateY = newTy;
+
+            updateTransform();
+        });
+
+        // 鼠标拖拽平移
+        svg.addEventListener('mousedown', (e) => {
+            if (e.button !== 0) return;
+            // 检查是否点击在标记上
+            if (e.target.closest('.map-marker')) return;
+            isDragging = true;
+            dragStartX = e.clientX;
+            dragStartY = e.clientY;
+            startTranslateX = translateX;
+            startTranslateY = translateY;
+            svg.style.cursor = 'grabbing';
+        });
+
+        document.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            const dx = e.clientX - dragStartX;
+            const dy = e.clientY - dragStartY;
+            const rect = svg.getBoundingClientRect();
+            const viewBoxW = 800;
+            const viewBoxH = 700;
+            const scaleFactorX = viewBoxW / rect.width;
+            const scaleFactorY = viewBoxH / rect.height;
+            translateX = startTranslateX + dx * scaleFactorX;
+            translateY = startTranslateY + dy * scaleFactorY;
+            updateTransform();
+        });
+
+        document.addEventListener('mouseup', () => {
+            if (isDragging) {
+                isDragging = false;
+                document.getElementById('mapSvg').style.cursor = 'default';
+            }
+        });
+
+        // 双击复位
+        svg.addEventListener('dblclick', () => {
+            scale = 1;
+            translateX = 0;
+            translateY = 0;
+            updateTransform();
+        });
+
+        // 缩放控件按钮
+        document.getElementById('zoomIn').addEventListener('click', () => {
+            const newScale = Math.min(scale * 1.3, 5);
+            const viewBoxW = 800;
+            const viewBoxH = 700;
+            const newTx = viewBoxW / 2 - (viewBoxW / 2 - translateX) * (newScale / scale);
+            const newTy = viewBoxH / 2 - (viewBoxH / 2 - translateY) * (newScale / scale);
+            scale = newScale;
+            translateX = newTx;
+            translateY = newTy;
+            updateTransform();
+        });
+
+        document.getElementById('zoomOut').addEventListener('click', () => {
+            const newScale = Math.max(scale / 1.3, 0.5);
+            const viewBoxW = 800;
+            const viewBoxH = 700;
+            const newTx = viewBoxW / 2 - (viewBoxW / 2 - translateX) * (newScale / scale);
+            const newTy = viewBoxH / 2 - (viewBoxH / 2 - translateY) * (newScale / scale);
+            scale = newScale;
+            translateX = newTx;
+            translateY = newTy;
+            updateTransform();
+        });
+    }
+
+    // ==================== 下载教案PPT ====================
+    function setupDownloadPpt() {
+        const btn = document.getElementById('btnDownloadPpt');
+        btn.addEventListener('click', async () => {
+            if (!currentSpot) return;
+
+            // loading状态
+            btn.disabled = true;
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = '<span class="loading-spinner mr-2"></span> 正在生成...';
+
+            try {
+                const res = await fetch('http://127.0.0.1:3001/generate-ppt', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ spotId: currentSpot.id })
+                });
+
+                if (!res.ok) throw new Error('PPT生成失败');
+
+                const blob = await res.blob();
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${currentSpot.name}_红色课堂教案.pptx`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            } catch (err) {
+                console.error('PPT下载失败:', err);
+                alert('PPT生成失败，请检查服务是否已启动。');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+            }
+        });
+    }
+
+    // ==================== 页面初始化 ====================
+    document.addEventListener('DOMContentLoaded', () => {
+        initMarkers();
+        setupZoomPan();
+        setupDownloadPpt();
+        // 默认自动选中第一个景点
+        setTimeout(() => selectSpot(spots[0]), 300);
+    });
+    </script>
+</body>
+</html>
